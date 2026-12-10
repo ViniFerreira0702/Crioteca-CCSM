@@ -46,3 +46,4 @@ dialog .sc-check input{width:20px;height:20px}
  .sc-view{aspect-ratio:auto;height:44dvh;width:100%}
  .sc-guide{left:6%;right:6%;top:32%;bottom:32%}
 }
+#scIFields{display:grid;gap:12px}

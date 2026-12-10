@@ -56,6 +56,7 @@ button{cursor:pointer}
 .sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 .swc{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red)}.swc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .btn[aria-pressed=true]{background:var(--soft);border-color:var(--acc)}
+#sheetBtn{display:none}
 #panel{position:fixed;right:10px;top:76px;bottom:10px;width:360px;overflow:auto;padding:18px;z-index:4}
 #panel h2{font-size:22px;line-height:1.15;margin:0 0 2px;letter-spacing:-.01em}
 #panel .sub{color:var(--mute);font-size:13px;margin:0 0 14px}
@@ -79,6 +80,10 @@ button{cursor:pointer}
 .card h3{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
 .card .pos{font-size:28px;font-weight:600;line-height:1}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:14px}
+.qty{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,auto);gap:6px}
+.lbl-tag{border:1px dashed var(--line);border-radius:10px;background:var(--pan);padding:10px 12px;margin:10px 0;font-size:14px;display:grid;gap:2px}
+.lbl-tag b{font-size:16px}.lbl-tag .mono{font-size:13px}
+.exp{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:12px;color:#fff;margin:2px 0 6px}
 .kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin:0 0 12px}
@@ -112,7 +117,11 @@ dialog textarea{height:auto;min-height:90px;padding:8px 10px;resize:vertical}
  .search{order:3;flex-basis:100%;max-width:none}
  #crumbs{order:2;flex:1 1 auto}
  .actions{order:1;margin-left:0}
- #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:42vh;padding:14px}
+ #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:42vh;padding:22px 14px 14px;transition:height .25s}
+ body.sheetMin #panel{height:20vh}
+ #sheetBtn{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(42vh + 2px);z-index:6;width:64px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--pan);color:var(--mute);font-size:14px;line-height:1;transition:bottom .25s}
+ body.sheetMin #sheetBtn{bottom:calc(20vh + 2px)}
+ body.sheetMin #moveBar{bottom:calc(20vh + 18px)}
  #hint{display:none}
  #moveBar{bottom:calc(42vh + 18px)}
  .six{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -131,6 +140,7 @@ dialog textarea{height:auto;min-height:90px;padding:8px 10px;resize:vertical}
   <div class="actions"><button class="btn" id="bScan" title="Adicionar lendo etiquetas com a câmera">Escanear</button><button class="btn" id="bData">Dados</button></div>
 </header>
 <aside id="panel" class="pill" aria-live="polite"></aside>
+<button type="button" id="sheetBtn" aria-label="Diminuir o painel" title="Diminuir ou aumentar o painel">▾</button>
 <div id="hint" class="pill"></div>
 <div id="tip" hidden></div>
 <div id="moveBar" class="pill" hidden><span id="moveTxt"></span><button class="btn sm" id="moveCancel">Cancelar</button></div>
@@ -187,7 +197,11 @@ dialog textarea{height:auto;min-height:90px;padding:8px 10px;resize:vertical}
 <dialog id="dlgI"><form method="dialog" id="fI">
   <h2 id="fiTitle">Reagente</h2>
   <div class="two"><label>Tipo<select name="cat"><option value="jar">Pote de reagente (sólido)</option><option value="bot">Frasco de solução</option></select></label><label>Tamanho<select name="tam"></select></label></div>
-  <label>Nome (ex.: Fosfato de potássio 100 mM)<input name="nome" maxlength="80" required></label>
+  <label>Nome (ex.: Fosfato de potássio)<input name="nome" maxlength="80" required></label>
+  <div class="two"><label>Concentração<span class="qty"><input name="conc" inputmode="decimal" maxlength="12" placeholder="100"><select name="cu"></select></span></label><label>Volume ou massa<span class="qty"><input name="vol" inputmode="decimal" maxlength="12" placeholder="500"><select name="vu"></select></span></label></div>
+  <div class="two"><label>Preparado ou aberto em<input name="prep" type="date"></label><label>Validade<input name="val" type="date"></label></div>
+  <div class="two"><label>Quem preparou<input name="resp" maxlength="60"></label><label>Lote<input name="lote" maxlength="40"></label></div>
+  <label>Revalidado até (se venceu e foi testado de novo)<input name="reval" type="date"></label>
   <div class="two"><label>Gaveta<select name="d"></select></label><label>Posição na gaveta<select name="slot"></select></label></div>
   <label>Cor da tampa e do rótulo<span class="sw" id="iSw"></span></label>
   <label>Observações (lote, validade, quem preparou…)<textarea name="obs" maxlength="600"></textarea></label>
@@ -224,12 +238,25 @@ const JAR={'10 g':[.16,.28],'25 g':[.19,.33],'50 g':[.22,.38],'100 g':[.26,.45],
 const BOT={'100 mL':[.2,.5],'250 mL':[.26,.66],'500 mL':[.32,.84],'1 L':[.4,1.04],'2 L':[.5,1.3]};
 const catL=c=>c==='bot'?'Frasco de solução':'Pote de reagente';
 let items=[],selItem=null;
-function cleanI(x){const cat=x.cat==='bot'?'bot':'jar',S=cat==='bot'?BOT:JAR,n=v=>Math.max(0,parseInt(v)||0);return {id:String(x.id),eq:String(x.eq||''),s:n(x.s),r:n(x.r),d:n(x.d),slot:n(x.slot),cat,tam:S[x.tam]?x.tam:Object.keys(S)[3],nome:String(x.nome||'Sem nome').slice(0,80),cor:/^#[0-9a-f]{6}$/i.test(x.cor||'')?x.cor:'#2f6fdb',obs:String(x.obs||'').slice(0,600)}}
+const CU=['M','mM','µM','nM','%','% (m/v)','% (v/v)','mg/mL','µg/mL','ng/µL','g/L','U/µL','X'],VU=['L','mL','µL','kg','g','mg'];
+const isD=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v:'';
+function cleanI(x){const cat=x.cat==='bot'?'bot':'jar',S=cat==='bot'?BOT:JAR,n=v=>Math.max(0,parseInt(v)||0);return {id:String(x.id),eq:String(x.eq||''),s:n(x.s),r:n(x.r),d:n(x.d),slot:n(x.slot),cat,tam:S[x.tam]?x.tam:Object.keys(S)[3],nome:String(x.nome||'Sem nome').slice(0,80),cor:/^#[0-9a-f]{6}$/i.test(x.cor||'')?x.cor:'#2f6fdb',obs:String(x.obs||'').slice(0,600),
+  conc:String(x.conc??'').replace('.',',').slice(0,12),cu:CU.includes(x.cu)?x.cu:CU[1],vol:String(x.vol??'').replace('.',',').slice(0,12),vu:VU.includes(x.vu)?x.vu:(cat==='bot'?'mL':'g'),
+  resp:String(x.resp||'').slice(0,60),lote:String(x.lote||'').slice(0,40),prep:isD(x.prep),val:isD(x.val),reval:isD(x.reval)}}
+function expSt(i){const e=i.reval&&i.reval>(i.val||'')?i.reval:i.val;if(!e)return null;const t=ymd(new Date()),days=Math.round((new Date(e+'T12:00')-new Date(t+'T12:00'))/864e5);
+  if(days<0)return {k:'exp',c:'#c0392b',t:i.reval&&e===i.reval?`Revalidação vencida em ${fmtD(e)}`:`Vencido desde ${fmtD(e)}`};
+  const rv=i.reval&&e===i.reval&&i.val&&i.val<t;if(days<=30)return {k:'soon',c:'#b7791f',t:(rv?'Revalidado, vence ':'Vence ')+(days===0?'hoje':days===1?'amanhã':`em ${days} dias`)+` (${fmtD(e)})`};
+  return {k:rv?'reval':'ok',c:rv?'#2f6fdb':'#2e8540',t:rv?`Vencido em ${fmtD(i.val)}, revalidado até ${fmtD(e)}`:`Válido até ${fmtD(e)}`}}
+const qtyT=(n,u)=>n?`${n} ${u}`:'';
+function itemTag(i){const e=expSt(i),q=[qtyT(i.conc,i.cu),qtyT(i.vol,i.vu)].filter(Boolean).join(' · '),L=[];
+  if(q)L.push(`<span class="mono">${esc(q)}</span>`);if(i.prep||i.resp)L.push(`<span>${i.cat==='bot'?'Preparado':'Aberto'}${i.prep?' em '+fmtD(i.prep):''}${i.resp?' por '+esc(i.resp):''}</span>`);
+  if(i.val)L.push(`<span>Validade: ${fmtD(i.val)}</span>`);if(i.reval)L.push(`<span>Revalidado até: ${fmtD(i.reval)}</span>`);if(i.lote)L.push(`<span>Lote: ${esc(i.lote)}</span>`);
+  return (e?`<span class="exp" style="background:${e.c}">${esc(e.t)}</span>`:'')+(L.length?`<div class="lbl-tag">${L.join('')}</div>`:'')}
 function demoItems(){return [
-  {id:'it1',eq:'f4',d:0,slot:0,cat:'bot',tam:'1 L',nome:'Fosfato de potássio 100 mM',cor:'#2f6fdb',obs:'Tampão estoque, pH 7,0'},
-  {id:'it2',eq:'f4',d:0,slot:1,cat:'bot',tam:'250 mL',nome:'Fosfato de potássio 100 mM',cor:'#2f6fdb',obs:'Alíquota de uso'},
-  {id:'it3',eq:'f3',d:0,slot:0,cat:'jar',tam:'25 g',nome:'Ampicilina sódica',cor:'#e07b28',obs:''},
-  {id:'it4',eq:'f3',d:0,slot:1,cat:'jar',tam:'100 g',nome:'Ampicilina sódica',cor:'#e07b28',obs:''}].map(cleanI)}
+  {id:'it1',eq:'f4',d:0,slot:0,cat:'bot',tam:'1 L',nome:'Fosfato de potássio',cor:'#2f6fdb',obs:'Tampão estoque, pH 7,0',conc:'100',cu:'mM',vol:'1',vu:'L',prep:'2026-11-03',val:'2027-05-03',resp:'Vinicius'},
+  {id:'it2',eq:'f4',d:0,slot:1,cat:'bot',tam:'250 mL',nome:'Fosfato de potássio',cor:'#2f6fdb',obs:'Alíquota de uso',conc:'100',cu:'mM',vol:'250',vu:'mL',prep:'2026-11-03',val:'2027-05-03',resp:'Vinicius'},
+  {id:'it3',eq:'f3',d:0,slot:0,cat:'jar',tam:'25 g',nome:'Ampicilina sódica',cor:'#e07b28',obs:'',vol:'25',vu:'g',prep:'2025-02-10',val:'2026-08-01',lote:'BCBX1234'},
+  {id:'it4',eq:'f3',d:0,slot:1,cat:'jar',tam:'100 g',nome:'Ampicilina sódica',cor:'#e07b28',obs:'',vol:'100',vu:'g',val:'2026-06-30',reval:'2026-12-28'}].map(cleanI)}
 let lab=null,envI=0,cfg=null,samples=[],mode='local',db=null,readOnly=false;
 const newId=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -471,20 +498,21 @@ function buildBoxes(force){
     }
   }
 }
+const lbl2=it=>{const q=qtyT(it.conc,it.cu)||it.tam;return it.val||it.reval?q+' · '+fmtD(it.reval&&it.reval>(it.val||'')?it.reval:it.val).slice(0,5)+'/'+(it.reval&&it.reval>(it.val||'')?it.reval:it.val).slice(2,4):q};
 function makeItem(it){
   const p=boxP(it.slot),g=new THREE.Group();g.position.set(p.x,.03+(it.id===selItem?.25:0),p.z);g.userData={pick:{k:'item',id:it.id},ghost:true,item:true};
   const cap=M('cap'+it.cor,{color:it.cor,roughness:.45});
   if(it.cat==='jar'){const [r,h]=JAR[it.tam];
     const body=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h*.82,24),M('jarbody',{color:'#f4f2ec',roughness:.5}));body.position.y=h*.41;body.castShadow=true;g.add(body);
     const lid=new THREE.Mesh(new THREE.CylinderGeometry(r*1.04,r*1.04,h*.18,24),cap);lid.position.y=h*.91;lid.castShadow=true;g.add(lid);
-    const lb=plane(r*1.5,h*.42,tex(it.nome+'\n'+it.tam,{w:300,h:150,bg:'#ffffff',fg:'#13202a',strip:it.cor,fonts:['700 30px "IBM Plex Sans",sans-serif','600 30px "IBM Plex Mono",monospace']}));lb.position.set(0,h*.42,r+.003);g.add(lb);
+    const lb=plane(r*1.5,h*.42,tex(it.nome+'\n'+lbl2(it),{w:300,h:150,bg:'#ffffff',fg:'#13202a',strip:(expSt(it)||{}).k==='exp'?'#c0392b':it.cor,fonts:['700 30px "IBM Plex Sans",sans-serif','600 30px "IBM Plex Mono",monospace']}));lb.position.set(0,h*.42,r+.003);g.add(lb);
   }else{const [r,h]=BOT[it.tam];
     const glass=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h*.72,28),M('glass',{color:'#dcecf3',roughness:.08,metalness:.1,transparent:true,opacity:.22}));glass.position.y=h*.36;g.add(glass);
     const liq=new THREE.Mesh(new THREE.CylinderGeometry(r*.93,r*.93,h*.55,28),M('liq'+it.cor,{color:new THREE.Color(it.cor).lerp(new THREE.Color('#ffffff'),.35),roughness:.2,transparent:true,opacity:.75}));liq.position.y=h*.29;g.add(liq);
     const sh=new THREE.Mesh(new THREE.CylinderGeometry(r*.45,r,h*.12,28),M('glass',{}));sh.position.y=h*.78;g.add(sh);
     const neck=new THREE.Mesh(new THREE.CylinderGeometry(r*.42,r*.42,h*.06,20),M('glass',{}));neck.position.y=h*.87;g.add(neck);
     const lid=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r*.5,h*.12,20),cap);lid.position.y=h*.95;lid.castShadow=true;g.add(lid);
-    const lb=plane(r*1.45,h*.3,tex(it.nome+'\n'+it.tam,{w:300,h:150,bg:'#ffffff',fg:'#13202a',strip:it.cor,fonts:['700 30px "IBM Plex Sans",sans-serif','600 30px "IBM Plex Mono",monospace']}));lb.position.set(0,h*.38,r+.003);g.add(lb);
+    const lb=plane(r*1.45,h*.3,tex(it.nome+'\n'+lbl2(it),{w:300,h:150,bg:'#ffffff',fg:'#13202a',strip:(expSt(it)||{}).k==='exp'?'#c0392b':it.cor,fonts:['700 30px "IBM Plex Sans",sans-serif','600 30px "IBM Plex Mono",monospace']}));lb.position.set(0,h*.38,r+.003);g.add(lb);
   }
   return g;
 }
@@ -548,7 +576,7 @@ function camGoal(){
           else{const bp=boxP(st.b),bx=rx+bp.x,bz=dz+bp.z+.35,by=dy+bp.y+liftOf(st.b);t=v(bx,by+.25,bz+.05);p=v(bx,by+3.2,bz+1.5)}}}}
     F.g.updateMatrixWorld(true);F.g.localToWorld(p);F.g.localToWorld(t);
   }
-  const k=camera.aspect<.9?1.85:1;p.sub(t).multiplyScalar(k).add(t);gP.copy(p);gT.copy(t);fly=2.2;
+  const hh=innerHeight,k=VIS?Math.max(1,1.1*hh/VIS.w,.95*hh/VIS.h)*(innerWidth<=760&&(st.lv===3||st.lv===4)?1.2:1):(camera.aspect<.9?1.85:1);p.sub(t).multiplyScalar(k).add(t);gP.copy(p);gT.copy(t);fly=2.2;
 }
 
 function go(ns,keepSel){
@@ -559,6 +587,7 @@ function go(ns,keepSel){
   if(ok3d){applyState();camGoal()}
   render();
 }
+window.__go=o=>go(o);
 function back(){
   if(st.lv<0)return;
   let lv=st.lv-1;if(gav()&&(lv===3||lv===2))lv=1;else if(lv===2&&!gav())lv=1;
@@ -566,10 +595,12 @@ function back(){
   go({lv});
 }
 
+let VIS=null;
 function resize(){
   if(!ok3d)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
-  const mob=w<=760,pw=mob?0:376,ph=mob?h*.42+16:0;
-  camera.setViewOffset(w,h,pw/2,ph/2,w,h);camera.updateProjectionMatrix();
+  const mob=w<=760,pw=mob?0:376,ph=mob?h-$('#panel').getBoundingClientRect().top+8:0,tb=$('.top').getBoundingClientRect().bottom;
+  camera.setViewOffset(w,h,pw/2,(ph-tb)/2,w,h);camera.updateProjectionMatrix();
+  VIS={w:w-pw,h:Math.max(120,h-ph-tb)};
 }
 let last=performance.now(),hoverEv=null,downAt=null;
 function loop(now){
@@ -672,8 +703,8 @@ function render(){
     h+=`<h2>${esc(drawerN(st.s,st.r,st.d))}</h2><p class="sub">${gav()?`${list.length} caixa(s) · ${cfg.nx*cfg.nz} pilhas de até ${cfg.stack}`:`${esc(shelfN(st.s))} › ${esc(rackN(st.s,st.r))}`}</p>`+nameBox(drawerN(st.s,st.r,st.d),'Nome da '+lvW(st.d));
     h+='<div class="list">'+list.map(b=>{const k=K(st.s,st.r,st.d,b),c=n('b'+k),g=grid(k),bp=boxP(b);return `<button class="row" data-go='{"lv":5,"b":${b}}'><span><span class="dot" style="background:${boxCol(st.s,st.r,st.d,b)}"></span>${esc(boxN(st.s,st.r,st.d,b))}</span><small class="mono">${c}/${g.rows*g.cols}</small>${gav()?`<small style="grid-column:1/-1">pilha ${b%(cfg.nx*cfg.nz)+1}, nível ${bp.lvl+1}</small>`:''}</button>`}).join('')+'</div>';
     if(gav()){const its=itemsIn(st.s,st.r,st.d),si=selItem&&items.find(i=>i.id===selItem);
-      if(si)h=h.replace('<div class="list">',`<div class="card" style="border-left-color:${si.cor}"><h3>${esc(si.nome)}</h3><dl class="kv"><dt>Tipo</dt><dd>${catL(si.cat)}</dd><dt>Tamanho</dt><dd>${esc(si.tam)}</dd><dt>Posição</dt><dd>pilha ${si.slot+1}</dd>${si.obs?`<dt>Obs.</dt><dd>${esc(si.obs)}</dd>`:''}</dl><div class="btns"><button class="btn sm" data-act="editItem">Editar</button><button class="btn sm warn" data-act="delItem">Remover</button></div></div><div class="list">`);
-      if(its.length)h+='<p class="lbl">Reagentes e soluções</p><div class="list">'+its.map(i=>`<button class="row" data-item="${esc(i.id)}" ${i.id===selItem?'style="border-color:var(--acc)"':''}><span><span class="dot" style="background:${i.cor}"></span>${esc(i.nome)}</span><small>${esc(i.tam)}</small></button>`).join('')+'</div>';
+      if(si)h=h.replace('<div class="list">',`<div class="card" style="border-left-color:${si.cor}"><h3>${esc(si.nome)}</h3>${itemTag(si)}<dl class="kv"><dt>Tipo</dt><dd>${catL(si.cat)}</dd><dt>Tamanho</dt><dd>${esc(si.tam)}</dd><dt>Posição</dt><dd>pilha ${si.slot+1}</dd>${si.obs?`<dt>Obs.</dt><dd>${esc(si.obs)}</dd>`:''}</dl><div class="btns"><button class="btn sm" data-act="editItem">Editar</button><button class="btn sm warn" data-act="delItem">Remover</button></div></div><div class="list">`);
+      if(its.length)h+='<p class="lbl">Reagentes e soluções</p><div class="list">'+its.map(i=>`<button class="row" data-item="${esc(i.id)}" ${i.id===selItem?'style="border-color:var(--acc)"':''}><span><span class="dot" style="background:${i.cor}"></span>${esc(i.nome)}</span><small>${(e=>e&&(e.k==='exp'||e.k==='soon')?`<b style="color:${e.c}">${e.k==='exp'?'vencido':'vence logo'}</b> · `:'')(expSt(i))}${esc(qtyT(i.conc,i.cu)||i.tam)}</small></button>`).join('')+'</div>';
       h+=`<div class="btns"><button class="btn sm pri" data-act="addBox">Colocar caixa</button><button class="btn sm" data-act="addJar">Colocar pote</button><button class="btn sm" data-act="addBot">Colocar frasco</button><button class="btn sm" data-act="scanI">Escanear rótulos</button></div>`;
       if(!list.length&&!its.length)h+='<p class="note" style="margin-top:8px">'+(isSh(st.d)?'Prateleira vazia.':'Gaveta vazia.')+' Clique num + no 3D ou num dos botões acima.</p>'}
   }else{
@@ -811,6 +842,8 @@ fI.d.addEventListener('change',()=>slotOpts(+fI.d.value,0));
 function openItem(x,pre){
   if(ro())return;editingI=x?x.id:null;const p=x||pre;
   $('#fiTitle').textContent=x?'Editar':(p.cat==='bot'?'Novo frasco de solução':'Novo pote de reagente');$('#fiErr').textContent='';
+  fI.cu.innerHTML=CU.map(u=>`<option>${esc(u)}</option>`).join('');fI.vu.innerHTML=VU.map(u=>`<option>${esc(u)}</option>`).join('');
+  {const z=x?cleanI(x):cleanI({cat:p.cat});for(const k of ['conc','cu','vol','vu','prep','val','lote','reval'])fI[k].value=z[k];fI.resp.value=x?z.resp:(window.atlasUser?(atlasUser.nome||atlasUser.username||''):'')}
   fI.cat.value=p.cat;tamOpts(p.cat,x?x.tam:(p.cat==='bot'?'1 L':'100 g'));fI.nome.value=x?x.nome:'';fI.obs.value=x?x.obs:'';iCor=x?x.cor:(p.cat==='bot'?'#2f6fdb':'#e07b28');paintSw();
   fI.d.innerHTML=ordD().map(i=>`<option value="${i}">${esc(drawerN(0,0,i))}</option>`).join('');fI.d.value=p.d;slotOpts(p.d,p.slot);
   $('#dlgI').showModal();
@@ -820,7 +853,7 @@ fI.addEventListener('submit',e=>{
   if(!fI.nome.value.trim()){$('#fiErr').textContent='Dê um nome.';return}
   const d=+fI.d.value,slot=+fI.slot.value,o=itemAt(0,0,d,slot);
   if((o&&o.id!==editingI)||used(K(0,0,d,slot))){$('#fiErr').textContent='Essa posição está ocupada.';return}
-  const x=cleanI({id:editingI||newId(),eq:cfg.id,s:0,r:0,d,slot,cat:fI.cat.value,tam:fI.tam.value,nome:fI.nome.value.trim(),cor:iCor,obs:fI.obs.value.trim()});
+  const x=cleanI({id:editingI||newId(),eq:cfg.id,s:0,r:0,d,slot,cat:fI.cat.value,tam:fI.tam.value,nome:fI.nome.value.trim(),cor:iCor,obs:fI.obs.value.trim(),conc:fI.conc.value.trim(),cu:fI.cu.value,vol:fI.vol.value.trim(),vu:fI.vu.value,prep:fI.prep.value,val:fI.val.value,reval:fI.reval.value,resp:fI.resp.value.trim(),lote:fI.lote.value.trim()});
   $('#dlgI').close();selItem=x.id;putI(x);if(st.lv!==4||st.d!==d)go({lv:4,s:0,r:0,d},true);toast(editingI?'Atualizado.':'Colocado na '+lvW(d)+'.');
 });
 
@@ -921,7 +954,8 @@ function start(){
   recount();
   if(ok3d){
     init3d();buildRoom();resize();applyState(true);camGoal();camera.position.copy(gP).add(new THREE.Vector3(6,3,10));controls.target.copy(gT);
-    addEventListener('resize',resize);
+    addEventListener('resize',()=>{resize();camGoal()});
+    $('#sheetBtn').onclick=()=>{const m=document.body.classList.toggle('sheetMin');$('#sheetBtn').textContent=m?'▴':'▾';$('#sheetBtn').setAttribute('aria-label',m?'Aumentar o painel':'Diminuir o painel');setTimeout(()=>{resize();camGoal()},280)};
     canvas.addEventListener('pointermove',e=>{
       if(drag){const h=floorAt(e);if(h){drag.f.g.position.x=Math.round((h.x+drag.ox)*4)/4;drag.f.g.position.z=Math.round((h.z+drag.oz)*4)/4}return}
       if(e.buttons)return;hoverEv=e});

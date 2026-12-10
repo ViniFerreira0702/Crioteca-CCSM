@@ -177,6 +177,29 @@ scEl('scAgain').onclick=()=>{SC.edit=null;scCam('tube')};
 scD.addEventListener('click',e=>{const b=e.target.closest('[data-scmode]');if(b){SC.mode=b.dataset.scmode;scFillWhere(SC.pre);scShowWhere()}});
 
 /* --- formulário com o que foi lido --- */
+scEl('scCu').innerHTML=CU.map(u=>`<option>${esc(u)}</option>`).join('');scEl('scVu').innerHTML=VU.map(u=>`<option>${esc(u)}</option>`).join('');
+// tenta achar na etiqueta: datas, concentração, volume e quem preparou
+function scParse(lines){
+  const o={dates:[]},txt=lines.map(l=>l.t);const keep=[];
+  const toIso=(d,m,y)=>{d=+d;m=+m;y=+y;if(y<100)y+=2000;if(d<1||d>31||m<1||m>12||y<2000||y>2099)return '';return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
+  for(let t of txt){
+    const kVal=/\b(val|venc|exp|v[aá]lido)/i.test(t),kPrep=/\b(prep|fab|feito|abert|data|em)\b/i.test(t);
+    t=t.replace(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2,4})/g,(m,d,mm,y)=>{const v=toIso(d,mm,y);if(v)o.dates.push({v,k:kVal?'val':kPrep?'prep':''});return v?' ':m});
+    const c=t.match(/(\d+(?:[.,]\d+)?)\s*(mM|µM|uM|nM|M|%|mg\/m[lL]|[µu]g\/m[lL]|ng\/[µu][lL]|g\/[lL]|U\/[µu][lL]|[xX])(?![A-Za-z])/);
+    if(c&&!o.conc){o.conc=c[1].replace('.',',');let u=c[2].replace(/^u/,'µ').replace(/l$/,'L').replace('ng/uL','ng/µL').replace('U/uL','U/µL');if(/^x$/i.test(u))u='X';o.cu=CU.includes(u)?u:'';t=t.replace(c[0],' ')}
+    const v=t.match(/(\d+(?:[.,]\d+)?)\s*(m[lL]|[µu][lL]|L|kg|mg|g)(?![A-Za-z\/])/);
+    if(v&&!o.vol){o.vol=v[1].replace('.',',');let u=v[2].replace(/^u/,'µ').replace(/l$/,'L');o.vu=VU.includes(u)?u:'';t=t.replace(v[0],' ')}
+    const r=t.match(/\b(?:por|resp\.?|prep\.?\s*por)\s*[:\-]?\s*([A-Za-zÀ-ú][A-Za-zÀ-ú.]+(?:\s+[A-Za-zÀ-ú][A-Za-zÀ-ú.]+)?)/i);
+    if(r&&!o.resp){o.resp=r[1];t=t.replace(r[0],' ')}
+    t=scClean(t.replace(/\b(val(idade)?|venc(imento)?|exp|prep(arado)?|fab|lote|data|por)\b\.?\s*:?/gi,' '));if((t.match(/[\p{L}]/gu)||[]).length>=2)keep.push(t);
+  }
+  const today=ymd(new Date()),ds=o.dates;
+  o.val=(ds.find(d=>d.k==='val')||{}).v||'';o.prep=(ds.find(d=>d.k==='prep')||{}).v||'';
+  const rest=ds.filter(d=>!d.k).map(d=>d.v).sort();
+  if(!o.val&&!o.prep&&rest.length>1){o.prep=rest[0];o.val=rest[rest.length-1]}
+  else if(rest.length){const d=rest[0];if(!o.val&&(o.prep||d>today))o.val=d;else if(!o.prep)o.prep=d}
+  o.nome=keep[0]||'';return o;
+}
 scEl('scTipo').innerHTML=TYPES.map(t=>`<option>${esc(t[0])}</option>`).join('');
 const scTam=(cat,v)=>{const S=cat==='bot'?BOT:JAR;scOpt(scEl('scTam'),Object.keys(S).map(k=>[k,k]),S[v]?v:(cat==='bot'?'1 L':'100 g'))};
 scEl('scCat').onchange=()=>{scTam(scEl('scCat').value,scEl('scTam').value);SC.cor=scEl('scCat').value==='bot'?'#2f6fdb':'#e07b28';scPaint()};
@@ -189,6 +212,12 @@ function scShowForm(r,x){
   const low=!x&&SC.lines.length&&!r.code&&r.conf<60;
   scEl('scLines').innerHTML=SC.lines.length?`<small>${r.code?'Código lido:':low?'<span class="sc-low">Leitura com pouca certeza, confira o nome.</span> Toque para usar:':'Lido na etiqueta. Toque para usar:'}</small>`+SC.lines.map((l,i)=>`<button type="button" data-scl="${i}" aria-pressed="${i===0&&!x}">${esc(l.t)}</button>`).join(''):(x||r.typed?'':'<small class="sc-low">Não consegui ler nada. Digite o nome ou toque em "Ler de novo".</small>');
   scEl('scNome').value=nome;
+  if(SC.mode==='i'){const P=x?cleanI(x):scParse(SC.lines),me=window.atlasUser?(atlasUser.nome||atlasUser.username||''):'';
+    if(!x&&P.nome)scEl('scNome').value=P.nome.slice(0,80);
+    scEl('scConc').value=P.conc||'';if(P.cu)scEl('scCu').value=P.cu;scEl('scVol').value=P.vol||'';if(P.vu)scEl('scVu').value=P.vu;
+    if(!x&&P.vol&&P.vu){const cat=/L$/.test(P.vu)?'bot':'jar',S=cat==='bot'?BOT:JAR,n=parseFloat(String(P.vol).replace(',','.')),u=P.vu==='L'?'1 L':P.vu==='kg'?'1 kg':`${n} ${P.vu}`;
+      scEl('scCat').value=cat;scTam(cat,S[u]?u:scEl('scTam').value);SC.cor=cat==='bot'?'#2f6fdb':'#e07b28';scPaint()}
+    scEl('scPrep').value=P.prep||'';scEl('scVal').value=P.val||'';scEl('scResp').value=P.resp||(x?'':me)}
   scEl('scSFields').hidden=SC.mode!=='s';scEl('scIFields').hidden=SC.mode==='s';
   if(SC.mode==='s'){
     const p=scBox(),{g,free}=scFree(),opts=free.map(f=>[f.i,rowL(f.row)+(f.col+1)]);
@@ -227,7 +256,7 @@ scEl('scSave').onclick=()=>{
     const q=scQ(),d=+scEl('scD').value||0,slot=+scEl('scSlot').value,o=itemAt(0,0,d,slot,q);
     if((o&&o.id!==SC.edit)||used(K(0,0,d,slot),q)){scEl('scErr').textContent='Essa posição está ocupada.';return}
     const old=SC.edit&&items.find(y=>y.id===SC.edit);
-    const x=cleanI(Object.assign({},old||{obs:''},{id:SC.edit||newId(),eq:q.id,s:0,r:0,d,slot,cat:scEl('scCat').value,tam:scEl('scTam').value,nome,cor:SC.cor}));
+    const x=cleanI(Object.assign({},old||{obs:''},{id:SC.edit||newId(),eq:q.id,s:0,r:0,d,slot,cat:scEl('scCat').value,tam:scEl('scTam').value,nome,cor:SC.cor,conc:scEl('scConc').value.trim(),cu:scEl('scCu').value,vol:scEl('scVol').value.trim(),vu:scEl('scVu').value,prep:scEl('scPrep').value,val:scEl('scVal').value,resp:scEl('scResp').value.trim()}));
     putI(x);if(!wasEdit)SC.added.push({t:'i',id:x.id});
   }
   SC.edit=null;scList();toast(wasEdit?'Corrigido.':'Salvo.');
