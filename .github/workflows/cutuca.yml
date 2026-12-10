@@ -13,6 +13,9 @@ jobs:
         run: |
           URL="https://uuzwqshgsfgxgkdcrrsf.supabase.co"
           KEY="sb_publishable_kooyCIt4Zs3Z5pPup1NB5w_ZSiW7YqN"
-          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/config?select=id&limit=1" -H "apikey: $KEY")
-          echo "Resposta do Supabase: $code"
-          test "$code" = "200"
+          # Chama uma função do banco (roda uma consulta de verdade no Postgres).
+          code=$(curl -s -o resp.txt -w "%{http_code}" -X POST "$URL/rest/v1/rpc/is_approved" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+          echo "Resposta do Supabase: $code $(head -c 200 resp.txt)"
+          # Qualquer resposta abaixo de 500 quer dizer que o banco está acordado e respondeu.
+          test "$code" -lt 500
