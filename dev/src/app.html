@@ -128,7 +128,7 @@ dialog textarea{height:auto;min-height:90px;padding:8px 10px;resize:vertical}
   <button class="btn pill" id="bBack" hidden>← Voltar</button>
   <nav id="crumbs" class="pill" aria-label="Caminho"></nav>
   <div class="search"><input id="q" type="search" placeholder="Buscar amostra, tipo, responsável, posição…" autocomplete="off" aria-label="Buscar amostras"><div id="results" class="pill" hidden></div></div>
-  <div class="actions"><button class="btn" id="bData">Dados</button></div>
+  <div class="actions"><button class="btn" id="bScan" title="Adicionar lendo etiquetas com a câmera">Escanear</button><button class="btn" id="bData">Dados</button></div>
 </header>
 <aside id="panel" class="pill" aria-live="polite"></aside>
 <div id="hint" class="pill"></div>
@@ -161,8 +161,9 @@ dialog textarea{height:auto;min-height:90px;padding:8px 10px;resize:vertical}
     <label>Gavetas por rack<input name="drawers" type="number" min="1" max="8"></label>
     <label>Caixas por gaveta<input name="boxes" type="number" min="1" max="8"></label>
   </div></div>
-  <div id="kGav" hidden><p class="note" style="margin-bottom:8px">Cada gaveta guarda pilhas de caixas, do jeito que o pessoal organizar.</p><div class="six">
-    <label>Gavetas<input name="gdrawers" type="number" min="1" max="8"></label>
+  <div id="kGav" hidden><p class="note" style="margin-bottom:8px">Cada gaveta ou prateleira guarda pilhas de caixas, potes e frascos, do jeito que o pessoal organizar. As prateleiras abertas ficam em cima, as gavetas embaixo.</p><div class="six">
+    <label>Gavetas<input name="gdrawers" type="number" min="0" max="8"></label>
+    <label>Prateleiras abertas<input name="osh" type="number" min="0" max="6"></label>
     <label>Pilhas lado a lado<input name="nx" type="number" min="1" max="6"></label>
     <label>Pilhas de frente a fundo<input name="nz" type="number" min="1" max="6"></label>
     <label>Caixas por pilha<input name="stack" type="number" min="1" max="8"></label>
@@ -212,12 +213,12 @@ const norm=v=>String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 const TYPES=[['Planta','#3f9d4a'],['DNA','#2f6fdb'],['RNA','#8a4fd6'],['Proteína','#e07b28'],['Plasma/soro','#c99a12'],['Células','#d64560'],['Estoque em glicerol','#1f9e8f'],['Tecido','#8c5a3c'],['Outro','#6b7785']];
 const tcol=t=>(TYPES.find(x=>x[0]===t)||TYPES[TYPES.length-1])[1];
 const SW=['#f3c85b','#86c5e6','#ef8f7f','#9fd39f','#c9a7e3','#eef1f3','#f5a65b','#7fd1c7','#f28fb8','#9aa7b4'];
-const DEF={id:'f1',nome:'Freezer −80 °C',temp:'-80',kind:'rack',shelves:4,floors:1,racks:4,drawers:4,boxes:4,nx:3,nz:2,stack:3,rows:9,cols:9,names:{},colors:{},grids:{},made:{},pos:null};
+const DEF={id:'f1',nome:'Freezer −80 °C',temp:'-80',kind:'rack',shelves:4,floors:1,racks:4,drawers:4,boxes:4,nx:3,nz:2,stack:3,osh:0,rows:9,cols:9,names:{},colors:{},grids:{},made:{},pos:null};
 const TEMPS=[['-80','−80 °C'],['-20','−20 °C'],['4','4 °C']];
 const tempL=t=>(TEMPS.find(x=>x[0]===t)||TEMPS[0])[1];
 const DEFLAB={envs:[
   {id:'e1',nome:'Sala da −80',equip:[{id:'f1',nome:'Freezer −80 °C A',temp:'-80',shelves:2,floors:2,racks:5},{id:'f2',nome:'Freezer −80 °C B',temp:'-80',shelves:5}]},
-  {id:'e2',nome:'Corredor',equip:[{id:'f3',nome:'Freezer −20 °C',temp:'-20',kind:'gav',drawers:5,nx:3,nz:2,stack:3},{id:'f4',nome:'Geladeira 4 °C',temp:'4',kind:'gav',drawers:4,nx:3,nz:2,stack:2}]}]};
+  {id:'e2',nome:'Corredor',equip:[{id:'f3',nome:'Freezer −20 °C',temp:'-20',kind:'gav',drawers:5,nx:3,nz:2,stack:3},{id:'f4',nome:'Geladeira 4 °C',temp:'4',kind:'gav',drawers:2,osh:2,nx:3,nz:2,stack:2}]}]};
 const LS='atlas80.v2';
 const JAR={'10 g':[.16,.28],'25 g':[.19,.33],'50 g':[.22,.38],'100 g':[.26,.45],'250 g':[.32,.55],'500 g':[.38,.66],'1 kg':[.45,.8],'10 mL':[.16,.28],'25 mL':[.19,.33],'50 mL':[.22,.38],'100 mL':[.26,.45],'250 mL':[.32,.55],'500 mL':[.38,.66],'1 L':[.45,.8]};
 const BOT={'100 mL':[.2,.5],'250 mL':[.26,.66],'500 mL':[.32,.84],'1 L':[.4,1.04],'2 L':[.5,1.3]};
@@ -237,10 +238,15 @@ const rackL=r=>String.fromCharCode(65+r);
 const K=(s,r,d,b)=>`${s}-${r}-${d}-${b}`;
 const gav=(q=cfg)=>q.kind==='gav';
 const nR=(q=cfg)=>gav(q)?1:q.racks*q.floors;
+const nD=(q=cfg)=>q.drawers+(gav(q)?q.osh:0);
+const isSh=(d,q=cfg)=>gav(q)&&d>=q.drawers;
+const visD=(d,q=cfg)=>gav(q)?(d>=q.drawers?d-q.drawers:d+q.osh):d;
+const ordD=(q=cfg)=>Array.from({length:nD(q)},(_,i)=>i).sort((a,b)=>visD(a,q)-visD(b,q));
+const lvW=(d,q=cfg)=>isSh(d,q)?'prateleira':'gaveta';
 const nb=(q=cfg)=>gav(q)?q.nx*q.nz*q.stack:q.boxes;
 const shelfN=(s,q=cfg)=>q.names['S'+s]||`Prateleira ${s+1}`;
 const rackN=(s,r,q=cfg)=>q.names[`R${s}-${r}`]||`Rack ${rackL(r)}`;
-const drawerN=(s,r,d,q=cfg)=>q.names[`D${s}-${r}-${d}`]||`Gaveta ${d+1}`;
+const drawerN=(s,r,d,q=cfg)=>q.names[`D${s}-${r}-${d}`]||(isSh(d,q)?`Prateleira ${d-q.drawers+1}`:`Gaveta ${d+1}`);
 const boxN=(s,r,d,b,q=cfg)=>(q&&q.names[K(s,r,d,b)])||`Caixa ${b+1}`;
 const grid=(k,q=cfg)=>q.grids[k]||{rows:q.rows,cols:q.cols};
 const posN=x=>rowL(x.row)+(x.col+1);
@@ -248,7 +254,7 @@ const eqOf=id=>{for(const e of lab.envs)for(const q of e.equip)if(q.id===id)retu
 const envOf=id=>lab.envs.findIndex(e=>e.equip.some(q=>q.id===id));
 const pathT=x=>{const q=eqOf(x.eq);if(!q)return '?';return gav(q)?`${q.nome} › ${drawerN(x.s,x.r,x.d,q)} › ${boxN(x.s,x.r,x.d,x.b,q)}`:`${q.nome} › ${shelfN(x.s,q)} › ${rackN(x.s,x.r,q)} › ${drawerN(x.s,x.r,x.d,q)} › ${boxN(x.s,x.r,x.d,x.b,q)}`};
 const fmtD=v=>{if(!v)return '—';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`};
-const inside=x=>{const q=eqOf(x.eq);if(!q||x.s>=q.shelves||x.r>=nR(q)||x.d>=q.drawers||x.b>=nb(q))return false;const g=grid(K(x.s,x.r,x.d,x.b),q);return x.row<g.rows&&x.col<g.cols};
+const inside=x=>{const q=eqOf(x.eq);if(!q||x.s>=q.shelves||x.r>=nR(q)||x.d>=nD(q)||x.b>=nb(q))return false;const g=grid(K(x.s,x.r,x.d,x.b),q);return x.row<g.rows&&x.col<g.cols};
 
 function demo(){const out=[];for(let i=0;i<40;i++)out.push({id:'pt'+(i+1),eq:'f1',s:0,r:0,d:0,b:0,row:Math.floor(i/9),col:i%9,nome:`Planta teste ${i+1}`,tipo:'Planta',data:'2026-12-09',resp:'',obs:''});return out}
 const int=(v,a,b,d)=>Math.min(b,Math.max(a,parseInt(v)||d));
@@ -258,7 +264,8 @@ function cleanCfg(c){
   o.kind=o.kind==='gav'?'gav':'rack';
   for(const k of ['shelves','racks','drawers','boxes'])o[k]=int(o[k],1,8,DEF[k]);
   o.floors=int(o.floors,1,4,1);o.nx=int(o.nx,1,6,3);o.nz=int(o.nz,1,6,2);o.stack=int(o.stack,1,8,3);
-  if(o.kind==='gav'){o.shelves=1;o.racks=1;o.floors=1}
+  o.osh=int(o.osh,0,6,0);
+  if(o.kind==='gav'){o.shelves=1;o.racks=1;o.floors=1;{const v=parseInt(c&&c.drawers);o.drawers=isNaN(v)?4:Math.min(8,Math.max(0,v))}if(o.drawers+o.osh<1)o.drawers=1}else o.osh=0;
   o.rows=int(o.rows,1,16,9);o.cols=int(o.cols,1,24,9);
   o.nome=String(o.nome||DEF.nome).slice(0,60);o.id=String(o.id||newId());o.temp=TEMPS.some(t=>t[0]===o.temp)?o.temp:'-80';
   for(const k of ['names','colors','grids','made'])if(typeof o[k]!=='object'||!o[k]||Array.isArray(o[k]))o[k]={};
@@ -329,7 +336,7 @@ function box(w,h,d,m,x=0,y=0,z=0,par){const b=new THREE.Mesh(new THREE.BoxGeomet
 let L={},door,inner=[],racks=[],curBoxes=[];
 function dims(q){
   const B=1.35,BH=.55,gap=.06,wall=.42,base=1.1;let r;
-  if(gav(q)){const rackW=q.nx*(B+gap)+.16,drawerH=q.stack*(BH+.02)+.24,rackH=q.drawers*drawerH+.12,rackD=q.nz*(B+gap)+.2;
+  if(gav(q)){const rackW=q.nx*(B+gap)+.16,drawerH=q.stack*(BH+.02)+.24,rackH=nD(q)*drawerH+.12,rackD=q.nz*(B+gap)+.2;
     r={rackW,drawerH,rackH,rackD,floorH:rackH+.35,compH:rackH+.35,inW:rackW+.35,inD:rackD+.45,pull:0,dpull:rackD+.55}}
   else{const rackW=B+.16,drawerH=BH+.24,rackH=q.drawers*drawerH+.12,rackD=q.boxes*(B+gap)+.2;
     r={rackW,drawerH,rackH,rackD,floorH:rackH+.3,compH:q.floors*(rackH+.3)+.05,inW:q.racks*(rackW+.1)+.25,inD:rackD+.45,pull:rackD+.5,dpull:rackD*.97}}
@@ -398,9 +405,10 @@ function buildFreezer(q){
       const rl=plane(rackW*.8,.17,tex(rackN(s,r,q),{w:280,h:60,bg:'#13202a',fg:'#fff',font:'600 32px "IBM Plex Sans",sans-serif'}));rl.position.set(0,rackH+.11,rackD/2-.02);g.add(rl);
       box(.5,.08,.08,rmat,0,rackH+.22,rackD/2-.1,g);
     }
-    for(let d=0;d<q.drawers;d++){
-      const dg=new THREE.Group();dg.position.set(0,rackH-.06-(d+1)*drawerH,0);dg.userData={pick:{k:'drawer',s,r,d},z0:0};
-      box(rackW-.08,.03,rackD-.05,dmat,0,.015,0,dg);
+    for(let d=0;d<nD(q);d++){
+      const dg=new THREE.Group(),sh=isSh(d,q);dg.position.set(0,rackH-.06-(visD(d,q)+1)*drawerH,0);dg.userData={pick:{k:'drawer',s,r,d},z0:0};
+      box(rackW-.08,.03,rackD-.05,sh?M('glass',{color:'#e9f2f6',roughness:.15,transparent:true,opacity:.7}):dmat,0,.015,0,dg);
+      if(sh){box(rackW-.06,.07,.04,dmat,0,.035,rackD/2-.02,dg);const sl=plane(Math.min(rackW*.5,1.8),.3,tex(drawerN(s,r,d,q),{w:360,h:60,bg:'#f6f8fa',fg:'#13202a',strip:'#0a6f93',font:'600 30px "IBM Plex Sans",sans-serif'}));sl.position.set(0,.12,rackD/2+.002);dg.add(sl);g.add(dg);g.userData.drawers.push(dg);continue}
       if(gav(q)){box(.02,drawerH*.55,rackD-.05,pmat,-rackW/2+.05,drawerH*.28,0,dg);box(.02,drawerH*.55,rackD-.05,pmat,rackW/2-.05,drawerH*.28,0,dg);box(rackW-.1,drawerH*.55,.02,pmat,0,drawerH*.28,-rackD/2+.03,dg)}
       box(rackW-.06,drawerH-.08,.04,gav(q)?pmat:dmat,0,(drawerH-.08)/2,rackD/2-.02,dg);
       const lw=Math.min(rackW*.7,2.4),dl=plane(lw,Math.min((drawerH-.08)*.46,.42),tex(drawerN(s,r,d,q),{w:360,h:80,bg:'#f6f8fa',fg:'#13202a',strip:'#0a6f93',font:'600 34px "IBM Plex Sans",sans-serif'}));
@@ -436,7 +444,7 @@ function buildBoxes(force){
   for(const b of curBoxes){b.parent&&b.parent.remove(b);anim.delete(b);b.userData.lid&&anim.delete(b.userData.lid)}
   curBoxes=[];builtFor=want;tubes=null;if(!want)return;
   const R=rackOf(st.s,st.r);if(!R)return;const {B,BH}=L,t=.04,s=st.s,r=st.r;
-  for(let d=0;d<cfg.drawers;d++){
+  for(let d=0;d<nD();d++){
     const top={};
     for(let b=0;b<nb();b++){
       const k=K(s,r,d,b),p=boxP(b);
@@ -633,7 +641,7 @@ function render(){
   if(!gav()){if(st.lv>=2)cr.push([shelfN(st.s),2]);if(st.lv>=3)cr.push([rackN(st.s,st.r),3])}
   if(st.lv>=4)cr.push([drawerN(st.s,st.r,st.d),4]);if(st.lv>=5)cr.push([boxN(st.s,st.r,st.d,st.b),5]);
   $('#crumbs').innerHTML=cr.map((c,i)=>(i?'<i>›</i>':'')+`<button data-lv="${c[1]}" ${i===cr.length-1?'aria-current="page"':''}>${esc(c[0])}</button>`).join('');
-  const hints={'-1':arrange?'Arraste os equipamentos pelo chão para montar a sala.':'Clique num equipamento para chegar perto dele.',0:'Clique na porta para abrir.',1:gav()?'Clique numa gaveta para puxá-la.':'Clique numa porta interna para abrir a prateleira.',2:'Clique num rack para puxá-lo.',3:'Clique numa gaveta para puxá-la.',4:gav()?'Clique numa caixa para abrir, ou num espaço com + para colocar uma caixa.':'Clique numa caixa para abrir.',5:'Clique num tubo para ver os detalhes, ou numa posição vazia para adicionar.'};
+  const hints={'-1':arrange?'Arraste os equipamentos pelo chão para montar a sala.':'Clique num equipamento para chegar perto dele.',0:'Clique na porta para abrir.',1:gav()?(cfg.osh?'Clique numa prateleira ou gaveta.':'Clique numa gaveta para puxá-la.'):'Clique numa porta interna para abrir a prateleira.',2:'Clique num rack para puxá-lo.',3:'Clique numa gaveta para puxá-la.',4:gav()?'Clique numa caixa para abrir, ou num espaço com + para colocar uma caixa.':'Clique numa caixa para abrir.',5:'Clique num tubo para ver os detalhes, ou numa posição vazia para adicionar.'};
   $('#hint').innerHTML=`${hints[st.lv]}<small>Arraste para girar · role ou pinça para aproximar · Esc ou ← Voltar sobe um nível</small>`;
   const P=$('#panel');let h='';
   if(st.lv===-1){const env=lab.envs[envI];
@@ -648,11 +656,11 @@ function render(){
     }
   }else if(st.lv<=1){
     const total=samples.filter(x=>x.eq===cfg.id&&inside(x)).length;
-    h+=`<h2>${esc(cfg.nome)}</h2><p class="sub">${tempL(cfg.temp)} · `+(gav()?`${cfg.drawers} gavetas · até ${cfg.nx*cfg.nz} pilhas de ${cfg.stack} caixas por gaveta`:`${cfg.shelves} prateleiras · ${cfg.floors>1?cfg.floors+' andares · ':''}${cfg.racks} racks por andar · ${cfg.drawers} gavetas · ${cfg.boxes} caixas por gaveta`)+`</p>`;
+    h+=`<h2>${esc(cfg.nome)}</h2><p class="sub">${tempL(cfg.temp)} · `+(gav()?`${cfg.osh?cfg.osh+' prateleira(s) · ':''}${cfg.drawers} gaveta(s) · até ${cfg.nx*cfg.nz} pilhas de ${cfg.stack} caixas em cada`:`${cfg.shelves} prateleiras · ${cfg.floors>1?cfg.floors+' andares · ':''}${cfg.racks} racks por andar · ${cfg.drawers} gavetas · ${cfg.boxes} caixas por gaveta`)+`</p>`;
     h+=`<div class="stats"><div><b>${total}</b><span>amostras</span></div><div><b>${Object.keys(C).filter(k=>k.startsWith(cfg.id+'|b')).length}</b><span>caixas com amostras</span></div>${gav()?`<div><b>${nItems(cfg.id)}</b><span>reagentes e soluções</span></div>`:`<div><b>${cfg.rows}×${cfg.cols}</b><span>grade padrão</span></div>`}</div>`;
     h+=`<div class="btns" style="margin-bottom:14px">${st.lv===0?`<button class="btn pri" data-go='{"lv":1}'>Abrir a porta</button>`:''}<button class="btn" data-act="editEq">Editar estrutura</button></div>`;
     h+=nameBox(cfg.nome,'Nome do equipamento');
-    if(gav())h+='<p class="lbl">Gavetas</p><div class="list">'+Array.from({length:cfg.drawers},(_,d)=>`<button class="row" data-go='{"lv":4,"s":0,"r":0,"d":${d}}'><span>${esc(drawerN(0,0,d))}</span><small>${n(`d0-0-${d}`)} amostras${itemsIn(0,0,d).length?` · ${itemsIn(0,0,d).length} reagentes`:''}</small></button>`).join('')+'</div>';
+    if(gav())h+=`<p class="lbl">${cfg.osh?'Prateleiras e gavetas':'Gavetas'}</p><div class="list">`+ordD().map(d=>`<button class="row" data-go='{"lv":4,"s":0,"r":0,"d":${d}}'><span>${esc(drawerN(0,0,d))}</span><small>${n(`d0-0-${d}`)} amostras${itemsIn(0,0,d).length?` · ${itemsIn(0,0,d).length} reagentes`:''}</small></button>`).join('')+'</div>';
     else h+='<p class="lbl">Prateleiras</p><div class="list">'+Array.from({length:cfg.shelves},(_,s)=>`<button class="row" data-go='{"lv":2,"s":${s}}'><span>${esc(shelfN(s))}</span><small>${n('s'+s)} amostras</small></button>`).join('')+'</div>';
     const out=samples.filter(x=>x.eq===cfg.id&&!inside(x)).length;if(out)h+=`<p class="note">${out} amostra(s) estão em posições que não existem na estrutura atual. Elas continuam salvas e aparecem na busca.</p>`;
   }else if(st.lv===2){
@@ -661,13 +669,13 @@ function render(){
     h+=`<h2>${esc(rackN(st.s,st.r))}</h2><p class="sub">${esc(shelfN(st.s))} · ${n(`r${st.s}-${st.r}`)} amostras</p>`+nameBox(rackN(st.s,st.r),'Nome do rack')+`<div class="list">`+Array.from({length:cfg.drawers},(_,d)=>`<button class="row" data-go='{"lv":4,"d":${d}}'><span>${esc(drawerN(st.s,st.r,d))}</span><small>${n(`d${st.s}-${st.r}-${d}`)} amostras</small></button>`).join('')+'</div>';
   }else if(st.lv===4){
     const list=Array.from({length:nb()},(_,b)=>b).filter(b=>used(K(st.s,st.r,st.d,b)));
-    h+=`<h2>${esc(drawerN(st.s,st.r,st.d))}</h2><p class="sub">${gav()?`${list.length} caixa(s) · ${cfg.nx*cfg.nz} pilhas de até ${cfg.stack}`:`${esc(shelfN(st.s))} › ${esc(rackN(st.s,st.r))}`}</p>`+nameBox(drawerN(st.s,st.r,st.d),'Nome da gaveta');
+    h+=`<h2>${esc(drawerN(st.s,st.r,st.d))}</h2><p class="sub">${gav()?`${list.length} caixa(s) · ${cfg.nx*cfg.nz} pilhas de até ${cfg.stack}`:`${esc(shelfN(st.s))} › ${esc(rackN(st.s,st.r))}`}</p>`+nameBox(drawerN(st.s,st.r,st.d),'Nome da '+lvW(st.d));
     h+='<div class="list">'+list.map(b=>{const k=K(st.s,st.r,st.d,b),c=n('b'+k),g=grid(k),bp=boxP(b);return `<button class="row" data-go='{"lv":5,"b":${b}}'><span><span class="dot" style="background:${boxCol(st.s,st.r,st.d,b)}"></span>${esc(boxN(st.s,st.r,st.d,b))}</span><small class="mono">${c}/${g.rows*g.cols}</small>${gav()?`<small style="grid-column:1/-1">pilha ${b%(cfg.nx*cfg.nz)+1}, nível ${bp.lvl+1}</small>`:''}</button>`}).join('')+'</div>';
     if(gav()){const its=itemsIn(st.s,st.r,st.d),si=selItem&&items.find(i=>i.id===selItem);
       if(si)h=h.replace('<div class="list">',`<div class="card" style="border-left-color:${si.cor}"><h3>${esc(si.nome)}</h3><dl class="kv"><dt>Tipo</dt><dd>${catL(si.cat)}</dd><dt>Tamanho</dt><dd>${esc(si.tam)}</dd><dt>Posição</dt><dd>pilha ${si.slot+1}</dd>${si.obs?`<dt>Obs.</dt><dd>${esc(si.obs)}</dd>`:''}</dl><div class="btns"><button class="btn sm" data-act="editItem">Editar</button><button class="btn sm warn" data-act="delItem">Remover</button></div></div><div class="list">`);
       if(its.length)h+='<p class="lbl">Reagentes e soluções</p><div class="list">'+its.map(i=>`<button class="row" data-item="${esc(i.id)}" ${i.id===selItem?'style="border-color:var(--acc)"':''}><span><span class="dot" style="background:${i.cor}"></span>${esc(i.nome)}</span><small>${esc(i.tam)}</small></button>`).join('')+'</div>';
-      h+=`<div class="btns"><button class="btn sm pri" data-act="addBox">Colocar caixa</button><button class="btn sm" data-act="addJar">Colocar pote</button><button class="btn sm" data-act="addBot">Colocar frasco</button></div>`;
-      if(!list.length&&!its.length)h+='<p class="note" style="margin-top:8px">Gaveta vazia. Clique num + no 3D ou num dos botões acima.</p>'}
+      h+=`<div class="btns"><button class="btn sm pri" data-act="addBox">Colocar caixa</button><button class="btn sm" data-act="addJar">Colocar pote</button><button class="btn sm" data-act="addBot">Colocar frasco</button><button class="btn sm" data-act="scanI">Escanear rótulos</button></div>`;
+      if(!list.length&&!its.length)h+='<p class="note" style="margin-top:8px">'+(isSh(st.d)?'Prateleira vazia.':'Gaveta vazia.')+' Clique num + no 3D ou num dos botões acima.</p>'}
   }else{
     const k=K(st.s,st.r,st.d,st.b),g=grid(k),cap=g.rows*g.cols,inb=inBox(st.s,st.r,st.d,st.b),x=sel&&samples.find(y=>y.id===sel);
     h+=`<h2>${esc(boxN(st.s,st.r,st.d,st.b))}</h2><p class="sub">${esc(drawerN(st.s,st.r,st.d))} · <span class="mono">${inb.length}/${cap}</span></p>`;
@@ -681,7 +689,7 @@ function render(){
         :`<button class="cell ${moving?'tgt':''}" data-row="${row}" data-col="${col}" title="${rowL(row)}${col+1} vazia" aria-label="${rowL(row)}${col+1} vazia"></button>`}}
     h+='</div>';
     const ut=[...new Set(inb.map(y=>y.tipo))];if(ut.length)h+='<div class="legend">'+ut.map(t=>`<span><span class="dot" style="background:${tcol(t)}"></span>${esc(t)}</span>`).join('')+'</div>';
-    h+=`<div class="btns" style="margin-bottom:6px"><button class="btn pri sm" data-act="add">Adicionar amostra</button><button class="btn sm" data-act="selMode" aria-pressed="${selMode}">${selMode?'Concluir seleção':'Selecionar várias'}</button>${inb.length?'<button class="btn sm" data-act="selAll">Selecionar todas</button>':''}</div>`;
+    h+=`<div class="btns" style="margin-bottom:6px"><button class="btn pri sm" data-act="add">Adicionar amostra</button><button class="btn sm" data-act="scan">Escanear tubos</button><button class="btn sm" data-act="selMode" aria-pressed="${selMode}">${selMode?'Concluir seleção':'Selecionar várias'}</button>${inb.length?'<button class="btn sm" data-act="selAll">Selecionar todas</button>':''}</div>`;
     h+=nameBox(boxN(st.s,st.r,st.d,st.b),'Nome da caixa');
     h+=`<p class="lbl">Tamanho da grade</p><div class="steps"><span>Linhas</span><button class="btn sm" data-act="rows-">−</button><b class="mono">${g.rows}</b><button class="btn sm" data-act="rows+">+</button><span>Colunas</span><button class="btn sm" data-act="cols-">−</button><b class="mono">${g.cols}</b><button class="btn sm" data-act="cols+">+</button></div>
       <div class="btns" style="margin-top:6px"><button class="btn sm" data-preset="9,9">9×9</button><button class="btn sm" data-preset="10,10">10×10</button><button class="btn sm" data-preset="8,12">96 poços (8×12)</button></div>`;
@@ -726,6 +734,8 @@ $('#panel').addEventListener('click',e=>{
     else if(k==='addBox'){if(ro())return;let b=-1;for(let i=0;i<nb();i++){const kk=K(st.s,st.r,st.d,i),p=boxP(i);if(!used(kk)&&!itemAt(st.s,st.r,st.d,i%(cfg.nx*cfg.nz))&&(p.lvl===0||used(K(st.s,st.r,st.d,i-cfg.nx*cfg.nz)))){b=i;break}}
       if(b<0){toast('Esta gaveta está cheia.');return}cfg.made[K(st.s,st.r,st.d,b)]=1;putC();builtFor='';go({lv:5,b})}
     else if(k==='rmBox'){if(ro())return;const kk=K(st.s,st.r,st.d,st.b);for(const m of ['made','names','colors','grids'])delete cfg[m][kk];putC();builtFor='';go({lv:4});toast('Caixa retirada.')}
+    else if(k==='scan')openScan('s',{q:cfg,s:st.s,r:st.r,d:st.d,b:st.b});
+    else if(k==='scanI')openScan('i',{q:cfg,d:st.d});
     else if(k==='edit'&&x)openForm(x);
     else if(k==='move'&&x){if(ro())return;moving=[x.id];render()}
     else if(k==='moveM'){if(ro())return;moving=[...multi];render()}
@@ -764,7 +774,7 @@ const fS=$('#fS');let editing=null,lastTipo='Planta',lastResp='';
 fS.tipo.innerHTML=TYPES.map(t=>`<option>${esc(t[0])}</option>`).join('');
 const opts=(el,cnt,lab,v)=>{el.innerHTML=Array.from({length:cnt},(_,i)=>`<option value="${i}">${esc(lab(i))}</option>`).join('');el.value=Math.min(+v||0,cnt-1)};
 function fillPos(p){
-  opts(fS.s,cfg.shelves,i=>shelfN(i),p.s);opts(fS.r,nR(),i=>rackN(+fS.s.value,i),p.r);opts(fS.d,cfg.drawers,i=>drawerN(+fS.s.value,+fS.r.value,i),p.d);
+  opts(fS.s,cfg.shelves,i=>shelfN(i),p.s);opts(fS.r,nR(),i=>rackN(+fS.s.value,i),p.r);opts(fS.d,nD(),i=>drawerN(+fS.s.value,+fS.r.value,i),p.d);
   opts(fS.b,nb(),i=>boxN(+fS.s.value,+fS.r.value,+fS.d.value,i),p.b);
   const g=grid(K(+fS.s.value,+fS.r.value,+fS.d.value,+fS.b.value));opts(fS.row,g.rows,rowL,p.row);opts(fS.col,g.cols,i=>i+1,p.col);
   fS.s.parentElement.hidden=fS.r.parentElement.hidden=gav();
@@ -802,7 +812,7 @@ function openItem(x,pre){
   if(ro())return;editingI=x?x.id:null;const p=x||pre;
   $('#fiTitle').textContent=x?'Editar':(p.cat==='bot'?'Novo frasco de solução':'Novo pote de reagente');$('#fiErr').textContent='';
   fI.cat.value=p.cat;tamOpts(p.cat,x?x.tam:(p.cat==='bot'?'1 L':'100 g'));fI.nome.value=x?x.nome:'';fI.obs.value=x?x.obs:'';iCor=x?x.cor:(p.cat==='bot'?'#2f6fdb':'#e07b28');paintSw();
-  fI.d.innerHTML=Array.from({length:cfg.drawers},(_,i)=>`<option value="${i}">${esc(drawerN(0,0,i))}</option>`).join('');fI.d.value=p.d;slotOpts(p.d,p.slot);
+  fI.d.innerHTML=ordD().map(i=>`<option value="${i}">${esc(drawerN(0,0,i))}</option>`).join('');fI.d.value=p.d;slotOpts(p.d,p.slot);
   $('#dlgI').showModal();
 }
 fI.addEventListener('submit',e=>{
@@ -811,7 +821,7 @@ fI.addEventListener('submit',e=>{
   const d=+fI.d.value,slot=+fI.slot.value,o=itemAt(0,0,d,slot);
   if((o&&o.id!==editingI)||used(K(0,0,d,slot))){$('#fiErr').textContent='Essa posição está ocupada.';return}
   const x=cleanI({id:editingI||newId(),eq:cfg.id,s:0,r:0,d,slot,cat:fI.cat.value,tam:fI.tam.value,nome:fI.nome.value.trim(),cor:iCor,obs:fI.obs.value.trim()});
-  $('#dlgI').close();selItem=x.id;putI(x);if(st.lv!==4||st.d!==d)go({lv:4,s:0,r:0,d},true);toast(editingI?'Atualizado.':'Colocado na gaveta.');
+  $('#dlgI').close();selItem=x.id;putI(x);if(st.lv!==4||st.d!==d)go({lv:4,s:0,r:0,d},true);toast(editingI?'Atualizado.':'Colocado na '+lvW(d)+'.');
 });
 
 /* ---------- equipment + rooms ---------- */
@@ -822,19 +832,19 @@ const kindUI=()=>{const g=fC.kind.value==='gav';$('#kRack').hidden=g;$('#kGav').
 fC.kind.addEventListener('change',kindUI);
 function openEq(m){
   if(ro())return;eqMode=m;const src=m==='new'?Object.assign({},DEF,{nome:'Novo freezer'}):cfg;
-  for(const k of ['nome','temp','kind','shelves','floors','racks','drawers','boxes','nx','nz','stack','rows','cols'])fC[k].value=src[k];fC.gdrawers.value=src.drawers;
+  for(const k of ['nome','temp','kind','shelves','floors','racks','drawers','boxes','nx','nz','stack','rows','cols'])fC[k].value=src[k];fC.gdrawers.value=src.drawers;fC.osh.value=src.osh||0;
   $('#fcTitle').textContent=m==='new'?`Novo equipamento em ${lab.envs[envI].nome}`:`Estrutura de ${cfg.nome}`;$('#fcDel').hidden=m==='new';$('#fcErr').textContent='';$('#fcErr').dataset.ok='';kindUI();$('#dlgC').showModal();
 }
 
 fC.addEventListener('submit',e=>{
   if(e.submitter&&e.submitter.value==='cancel')return;e.preventDefault();if(ro())return;
   const vals={nome:fC.nome.value.trim()||'Freezer',temp:fC.temp.value,kind:fC.kind.value};
-  for(const k of ['shelves','floors','racks','drawers','boxes','nx','nz','stack','rows','cols'])vals[k]=fC[k].value;if(vals.kind==='gav')vals.drawers=fC.gdrawers.value;
+  for(const k of ['shelves','floors','racks','drawers','boxes','nx','nz','stack','rows','cols'])vals[k]=fC[k].value;if(vals.kind==='gav'){vals.drawers=fC.gdrawers.value;vals.osh=fC.osh.value}
   const arr=lab.envs[envI].equip;
   if(eqMode==='new'){const nc=cleanCfg(Object.assign({id:newId()},vals));arr.push(nc);$('#dlgC').close();putC();rebuild({lv:0,eq:nc.id});toast('Equipamento criado. Use "Organizar sala" para posicioná-lo.');return}
   const nc=cleanCfg(Object.assign({},cfg,vals)),i=arr.indexOf(cfg),old=cfg;arr[i]=nc;
-  const out=samples.filter(x=>x.eq===nc.id&&!inside(x)).length;
-  if(out&&$('#fcErr').dataset.ok!=='1'){arr[i]=old;$('#fcErr').textContent=`${out} amostra(s) ficariam fora da nova estrutura (continuam salvas, mas sem lugar no mapa). Clique em Salvar de novo para confirmar.`;$('#fcErr').dataset.ok='1';return}
+  const out=samples.filter(x=>x.eq===nc.id&&!inside(x)).length+items.filter(i=>i.eq===nc.id&&i.d>=nD(nc)).length;
+  if(out&&$('#fcErr').dataset.ok!=='1'){arr[i]=old;$('#fcErr').textContent=`${out} amostra(s) ficariam fora da nova estrutura (amostras ou reagentes) (continuam salvas, mas sem lugar no mapa). Clique em Salvar de novo para confirmar.`;$('#fcErr').dataset.ok='1';return}
   cfg=nc;$('#dlgC').close();putC();rebuild({lv:1,eq:nc.id});toast('Estrutura atualizada.');
 });
 $('#fcDel').onclick=()=>{
@@ -881,7 +891,7 @@ $('#doImp').onclick=async()=>{
     else{const rows=parseCSV(t),hd=rows.shift().map(norm),ix=k=>hd.indexOf(k);
       list=rows.filter(r=>r.some(c=>c.trim())).map(r=>{const g=k=>(r[ix(k)]||'').trim(),pos=g('posicao').toUpperCase(),dt=g('data'),m=dt.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
         const qn=norm(g('equipamento'));let q=cfg;for(const e of lab.envs)for(const z of e.equip)if(qn&&norm(z.nome)===qn)q=z;
-        const s=idxByName(g('prateleira'),q.shelves,i=>shelfN(i,q)),r_=idxByName(g('rack'),nR(q),i=>rackN(s,i,q)),d=idxByName(g('gaveta'),q.drawers,i=>drawerN(s,r_,i,q)),b=idxByName(g('caixa'),nb(q),i=>boxN(s,r_,d,i,q));
+        const s=idxByName(g('prateleira'),q.shelves,i=>shelfN(i,q)),r_=idxByName(g('rack'),nR(q),i=>rackN(s,i,q)),d=idxByName(g('gaveta'),nD(q),i=>drawerN(s,r_,i,q)),b=idxByName(g('caixa'),nb(q),i=>boxN(s,r_,d,i,q));
         return cleanS({id:newId(),eq:q.id,nome:g('nome'),tipo:TYPES.find(x=>norm(x[0])===norm(g('tipo')))?.[0]||'Outro',data:m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:dt,resp:g('responsavel'),obs:g('obs'),s,r:r_,d,b,row:Math.max(0,pos.charCodeAt(0)-65),col:(parseInt(pos.slice(1))||1)-1})})}
   }catch(e){$('#fdErr').textContent='Não consegui ler esse texto. Confira o formato.';return}
   let add=0,skip=0;

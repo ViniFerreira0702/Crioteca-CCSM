@@ -1,0 +1,64 @@
+<dialog id="dlgScan" class="scan" aria-labelledby="scTitle">
+  <div class="sc-head"><h2 id="scTitle">Escanear</h2><button type="button" class="btn sm" id="scClose">Fechar</button></div>
+  <div class="sc-body">
+    <section id="scPick">
+      <p class="note">O que você vai escanear?</p>
+      <div class="list">
+        <button type="button" class="row" data-scmode="s"><span>Amostras</span><small>Primeiro a etiqueta da caixa, depois cada tubo</small></button>
+        <button type="button" class="row" data-scmode="i"><span>Reagentes e soluções</span><small>O rótulo de cada pote ou frasco</small></button>
+      </div>
+    </section>
+    <section id="scWhere" hidden>
+      <p class="note" id="scWhereNote"></p>
+      <label>Equipamento<select id="scEq"></select></label>
+      <div class="six" id="scPath">
+        <label id="scLS">Prateleira<select id="scS"></select></label>
+        <label id="scLR">Rack<select id="scR"></select></label>
+        <label id="scLD"><span id="scDL">Gaveta</span><select id="scD"></select></label>
+        <label id="scLB">Caixa<select id="scB"></select></label>
+      </div>
+      <div class="sc-read" id="scBoxRead" hidden>
+        <span class="note">Lido na etiqueta:</span> <b id="scBoxTxt"></b>
+        <p class="note" id="scBoxMsg"></p>
+        <label class="sc-check" id="scRenL"><input type="checkbox" id="scRen"> Dar esse nome à caixa escolhida</label>
+      </div>
+      <p class="sc-sum" id="scSum"></p>
+      <div class="btns sc-btns">
+        <button type="button" class="btn" id="scBoxScan">Ler etiqueta da caixa</button>
+        <button type="button" class="btn pri" id="scGo">Começar</button>
+      </div>
+    </section>
+    <section id="scCam" hidden>
+      <div class="sc-view">
+        <video id="scVid" playsinline muted autoplay></video>
+        <div class="sc-guide" aria-hidden="true"></div>
+        <div class="sc-msg" id="scCamMsg" hidden></div>
+        <div class="sc-busy" id="scBusy" hidden><span id="scBusyT">Lendo…</span><i><b id="scBar"></b></i></div>
+      </div>
+      <p class="note sc-tip" id="scTip"></p>
+      <div class="sc-ctl">
+        <button type="button" class="btn sm" id="scTorch" hidden aria-pressed="false">Lanterna</button>
+        <button type="button" class="sc-shot" id="scShot" aria-label="Ler etiqueta"><span></span></button>
+        <label class="btn sm sc-file">Usar foto<input type="file" id="scFile" accept="image/*" capture="environment"></label>
+      </div>
+      <div class="btns sc-btns" id="scCamBtns"><button type="button" class="btn sm" id="scType">Digitar sem ler</button><button type="button" class="btn sm" id="scBack">Voltar</button></div>
+    </section>
+    <section id="scForm" hidden>
+      <p class="sc-sum" id="scFormTitle"></p>
+      <div class="sc-lines" id="scLines"></div>
+      <label>Nome<input id="scNome" maxlength="80" autocomplete="off"></label>
+      <div class="two" id="scSFields"><label>Tipo<select id="scTipo"></select></label><label>Posição na caixa<select id="scPos"></select></label></div>
+      <div id="scIFields">
+        <div class="two"><label>Tipo<select id="scCat"><option value="jar">Pote de reagente (sólido)</option><option value="bot">Frasco de solução</option></select></label><label>Tamanho<select id="scTam"></select></label></div>
+        <div class="two"><label>Posição<select id="scSlot"></select></label><label>Cor da tampa<span class="sw" id="scSw"></span></label></div>
+      </div>
+      <p class="err" id="scErr"></p>
+      <div class="btns sc-btns"><button type="button" class="btn" id="scAgain">Ler de novo</button><button type="button" class="btn pri" id="scSave">Salvar e ler o próximo</button></div>
+    </section>
+    <section id="scDone" hidden>
+      <p class="lbl" id="scDoneT"></p>
+      <ul class="sc-list" id="scList"></ul>
+    </section>
+  </div>
+  <div class="sc-foot" id="scFoot" hidden><button type="button" class="btn pri" id="scFinish">Concluir</button></div>
+</dialog>
