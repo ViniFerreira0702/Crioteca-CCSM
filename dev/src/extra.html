@@ -1,0 +1,27 @@
+<div id="uMenu" class="pill" hidden role="menu">
+  <div class="who"><b id="umName"></b><small id="umSub"></small></div>
+  <button type="button" role="menuitem" id="umAct">Atividade recente</button>
+  <button type="button" role="menuitem" id="umAdm" hidden>Aprovar acessos <span class="bdg" id="umBdg" hidden></span></button>
+  <button type="button" role="menuitem" id="umOut">Sair</button>
+</div>
+<dialog id="dlgH"><form method="dialog">
+  <h2 id="hTitle">Histórico</h2>
+  <p class="note" id="hSub"></p>
+  <div class="chips" id="hChips" hidden>
+    <button type="button" data-f="all" aria-pressed="true">Tudo</button>
+    <button type="button" data-f="apagou">Remoções</button>
+    <button type="button" data-f="samples">Amostras</button>
+    <button type="button" data-f="items">Reagentes</button>
+    <button type="button" data-f="estrutura">Estrutura</button>
+    <button type="button" data-f="profiles">Acessos</button>
+  </div>
+  <ul class="hlist" id="hList"></ul>
+  <div class="foot"><button class="btn" value="cancel">Fechar</button></div>
+</form></dialog>
+<dialog id="dlgU"><form method="dialog">
+  <h2>Acessos à Crioteca</h2>
+  <div class="chips" id="uChips"><button type="button" data-f="pendente" aria-pressed="true">Pendentes</button><button type="button" data-f="aprovado">Aprovados</button><button type="button" data-f="recusado">Recusados</button></div>
+  <div class="ulist" id="uList"></div>
+  <p class="err" id="uErr"></p>
+  <div class="foot"><button class="btn" value="cancel">Fechar</button></div>
+</form></dialog>

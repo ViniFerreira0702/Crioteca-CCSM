@@ -1,0 +1,98 @@
+<section id="gate" aria-label="Entrada">
+  <canvas id="gateC" aria-hidden="true"></canvas>
+  <div class="grain"></div>
+  <div class="logos"><img src="icons/logo-ccsm.png" alt="Centro de Citricultura Sylvio Moreira"><img src="icons/logo-iac.png" alt="Instituto Agronômico (IAC)"></div>
+  <div class="wrap">
+    <div class="intro">
+      <h1>Crioteca<em>.</em></h1>
+      <p class="lab"><b>Laboratório de Biotecnologia</b><span>Centro de Citricultura Sylvio Moreira</span></p>
+      <p class="lead">Encontre qualquer amostra em segundos. Freezers, gavetas, caixas e tubos organizados em 3D.</p>
+    </div>
+
+    <div class="card2" id="gCard">
+      <p class="pv" id="gPv" hidden>Prévia: o banco do laboratório ainda não foi ligado. <button type="button" class="ln" id="gPvDemo">Abrir demonstração</button></p>
+      <div data-v="demo" hidden>
+        <h2>Sem conexão com o banco</h2>
+        <p class="sub2" id="gDemoTxt">Não consegui carregar a conexão com o banco do laboratório. Verifique a internet e recarregue a página.</p>
+        <button class="go" type="button" id="gDemo" style="width:100%">Recarregar</button>
+      </div>
+
+      <div data-v="auth" hidden>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tLogin" aria-selected="true">Entrar</button>
+          <button type="button" role="tab" id="tSign" aria-selected="false">Criar conta</button>
+        </div>
+        <form id="gLogin">
+          <h2>Bem-vindo de volta</h2>
+          <p class="sub2">Use o e-mail e a senha do seu cadastro.</p>
+          <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+          <label>Senha<input name="pass" type="password" autocomplete="current-password" required></label>
+          <p class="msg" aria-live="polite"></p>
+          <button class="go">Entrar</button>
+          <button type="button" class="ln" id="gForgotL">Esqueci minha senha</button>
+        </form>
+        <form id="gSign" hidden>
+          <h2>Pedir acesso</h2>
+          <p class="sub2">Crie sua conta. Depois você escolhe seu nome de usuário e orientador(a), e o acesso é liberado após aprovação.</p>
+          <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+          <label>Senha (mínimo 8 caracteres)<input name="pass" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>Repita a senha<input name="pass2" type="password" autocomplete="new-password" minlength="8" required></label>
+          <p class="msg" aria-live="polite"></p>
+          <button class="go">Criar conta</button>
+        </form>
+      </div>
+
+      <form data-v="forgot" id="gForgot" hidden>
+        <h2>Recuperar senha</h2>
+        <p class="sub2">Enviamos um link para você criar uma senha nova.</p>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+        <p class="msg" aria-live="polite"></p>
+        <button class="go">Enviar link</button>
+        <button type="button" class="ln" data-back>Voltar para entrar</button>
+      </form>
+
+      <form data-v="newpass" id="gNewPass" hidden>
+        <h2>Nova senha</h2>
+        <p class="sub2">Escolha a senha que vai usar daqui para frente.</p>
+        <label>Nova senha<input name="pass" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="msg" aria-live="polite"></p>
+        <button class="go">Salvar senha</button>
+      </form>
+
+      <div data-v="check" class="state" hidden>
+        <span class="badge"><i></i>Confirme seu e-mail</span>
+        <h2>Quase lá</h2>
+        <p class="sub2" id="gCheckTxt">Enviamos um link de confirmação para o seu e-mail. Abra o link e depois entre aqui com sua senha.</p>
+        <button class="go" type="button" data-back>Ir para entrar</button>
+      </div>
+
+      <form data-v="profile" id="gProfile" hidden>
+        <h2>Seu cadastro no lab</h2>
+        <p class="sub2">É assim que você vai aparecer no histórico de quem criou ou mudou cada coisa.</p>
+        <label>Nome de usuário<input name="username" required pattern="[a-zA-Z0-9._\-]{3,30}" maxlength="30" autocomplete="username" placeholder="ex.: vinicius.ferreira"></label>
+        <label>Nome completo<input name="nome" maxlength="80" autocomplete="name" required></label>
+        <label>Orientador(a)<select name="orientador" required><option value="">Escolha…</option></select></label>
+        <p class="msg" aria-live="polite"></p>
+        <button class="go">Enviar para aprovação</button>
+        <button type="button" class="ln" data-out>Sair desta conta</button>
+      </form>
+
+      <div data-v="pending" class="state" hidden>
+        <span class="badge"><i></i>Aguardando aprovação</span>
+        <h2>Pedido enviado</h2>
+        <p class="sub2">Seu acesso precisa ser aprovado pelo responsável do sistema. Esta tela abre o app sozinha assim que for aprovado.</p>
+        <dl class="who" id="gWho"></dl>
+        <div class="row2"><button class="ghost" type="button" id="gRecheck">Verificar agora</button><button class="ghost" type="button" data-out>Sair</button></div>
+      </div>
+
+      <div data-v="rejected" class="state" hidden>
+        <span class="badge" style="color:#a32035;background:#fbe3e6"><i style="background:#d64560;animation:none"></i>Acesso não liberado</span>
+        <h2>Sem acesso por enquanto</h2>
+        <p class="sub2">Seu pedido não foi aprovado. Se acha que é um engano, fale com o responsável do sistema no laboratório.</p>
+        <button class="ghost" type="button" data-out>Sair</button>
+      </div>
+
+      <div data-v="wait" class="state" hidden><p class="sub2">Carregando…</p></div>
+    </div>
+  </div>
+</section>

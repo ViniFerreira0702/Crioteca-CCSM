@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="bg" cx="70%" cy="35%" r="90%"><stop offset="0" stop-color="#1a4a36"/><stop offset=".6" stop-color="#0b2219"/><stop offset="1" stop-color="#06120d"/></radialGradient>
+<radialGradient id="pulp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc552"/><stop offset="1" stop-color="#f39a1e"/></radialGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<path d="M330 118c40-30 92-34 120-24-14 32-52 64-112 66z" fill="#3f9d6a"/>
+<circle cx="256" cy="272" r="150" fill="#f08a12"/>
+<circle cx="256" cy="272" r="138" fill="#fbe9c4"/>
+<g fill="url(#pulp)" transform="translate(256 272)">
+<g id="s"><path d="M6 -14 L22 -120 A122 122 0 0 1 86 -86 L14 -8 Z"/></g>
+<use href="#s" transform="rotate(45)"/><use href="#s" transform="rotate(90)"/><use href="#s" transform="rotate(135)"/><use href="#s" transform="rotate(180)"/><use href="#s" transform="rotate(225)"/><use href="#s" transform="rotate(270)"/><use href="#s" transform="rotate(315)"/>
+</g>
+<circle cx="256" cy="272" r="12" fill="#fdf3dc"/>
+<g fill="#cfeaf6" opacity=".85"><circle cx="96" cy="120" r="5"/><circle cx="130" cy="78" r="3"/><circle cx="420" cy="430" r="4"/><circle cx="74" cy="420" r="3"/></g>
+</svg>
