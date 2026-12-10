@@ -1,0 +1,18 @@
+# "Cutuca" o banco a cada 3 dias para o Supabase (plano grátis) não pausar o projeto.
+# Só faz uma leitura; não muda nenhum dado.
+name: Manter o banco acordado
+on:
+  schedule:
+    - cron: '0 12 */3 * *'   # a cada 3 dias, 9h de Brasília
+  workflow_dispatch: {}
+jobs:
+  cutuca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta rápida no Supabase
+        run: |
+          URL="https://uuzwqshgsfgxgkdcrrsf.supabase.co"
+          KEY="sb_publishable_kooyCIt4Zs3Z5pPup1NB5w_ZSiW7YqN"
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/config?select=id&limit=1" -H "apikey: $KEY")
+          echo "Resposta do Supabase: $code"
+          test "$code" = "200"
