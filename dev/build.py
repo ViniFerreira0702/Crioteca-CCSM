@@ -10,7 +10,7 @@ def rep(old,new,cnt=1):
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s)
 rep('<title>Atlas −80 °C</title>','''<title>Crioteca · Lab. de Biotecnologia · CCSM-IAC</title>
 <meta name="description" content="Mapa 3D das amostras, reagentes e soluções do Laboratório de Biotecnologia do Centro de Citricultura Sylvio Moreira (IAC).">
-<meta name="theme-color" content="#0b2219">
+<meta name="theme-color" content="#123629">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -18,7 +18,7 @@ rep('<title>Atlas −80 °C</title>','''<title>Crioteca · Lab. de Biotecnologia
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Crioteca">''')
 rep('family=IBM+Plex+Mono:wght@500;600&','family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@500;600&')
-rep('</style>\n</head>',rd('src/gate.css')+rd('src/scan.css')+'</style>\n</head>')
+rep('</style>\n</head>',rd('src/gate.css')+rd('src/scan.css')+rd('src/theme.css')+'</style>\n</head>')
 rep('<body>\n','<body>\n'+rd('src/gate.html'))
 rep('<b>Atlas −80 °C</b>','<b>Crioteca</b>')
 rep('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>',
