@@ -86,15 +86,42 @@ function scLoadOCR(){
   SC.wLoad.catch(()=>{SC.wLoad=null});
   return SC.wLoad;
 }
-const scClean=t=>String(t||'').replace(/[|_~`´^"“”‘’«»{}\[\]<>\\]/g,' ').replace(/\s+/g,' ').trim();
+const scClean=t=>String(t||'').replace(/[|_~`´^"“”‘’«»{}\[\]<>\\]/g,' ').replace(/(^|\s)[^\p{L}\p{N}\s%]{1,2}(?=\s|$)/gu,' ').replace(/\s+/g,' ').trim().replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N}).%]+$/gu,'');
 function scLinesOf(data){
-  const out=[];
-  for(const b of data.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[]){const t=scClean(l.text);if((t.match(/[\p{L}\p{N}]/gu)||[]).length>=2)out.push({t,c:l.confidence})}
-  if(!out.length)for(const l of String(data.text||'').split('\n')){const t=scClean(l);if((t.match(/[\p{L}\p{N}]/gu)||[]).length>=2)out.push({t,c:data.confidence})}
-  return out;
+  const out=[],seen=new Set(),ok=t=>(t.match(/[\p{L}\p{N}]/gu)||[]).length>=2;
+  for(const b of data.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[]){const t=scClean(l.text),k=scKey(t);if(!ok(t)||seen.has(k))continue;seen.add(k);
+    const bb=l.bbox||{},ws=(l.words||[]).filter(w=>w.confidence>=55).length,nw=(l.words||[]).length||1;
+    const hs=(l.words||[]).filter(w=>w.confidence>=55&&w.bbox&&/[\p{L}\p{N}]{2}/u.test(w.text)).map(w=>w.bbox.y1-w.bbox.y0).sort((a,b)=>a-b);
+    out.push({t,c:l.confidence,h:hs.length?hs[hs.length>>1]:((bb.y1-bb.y0)||0),good:ws/nw})}
+  if(!out.length)for(const l of String(data.text||'').split('\n')){const t=scClean(l);if(ok(t))out.push({t,c:data.confidence,h:0,good:1})}
+  // tira o "lixo": linhas com pouca certeza (letras miúdas, reflexo) quando há linhas boas
+  const good=out.filter(l=>l.c>=62&&l.good>=.5);
+  return good.length?good:out.sort((a,b)=>b.c-a.c).slice(0,3);
 }
-async function scOCR(canvas){
-  if('BarcodeDetector' in window){try{const bd=new BarcodeDetector(),r=await bd.detect(canvas);if(r&&r.length&&r[0].rawValue)return {lines:[{t:scClean(r[0].rawValue).slice(0,80),c:100}],code:true}}catch(e){}}
+/* códigos de barras, QR e DataMatrix (rótulos de fabricante) */
+let scZX=null;
+function scLoadZX(){if(window.ZXingWASM)return Promise.resolve(ZXingWASM);if(scZX)return scZX;
+  scZX=new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js';s.onload=()=>{try{ZXingWASM.prepareZXingModule({overrides:{locateFile:(f,pre)=>f.endsWith('.wasm')?'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/reader/'+f:pre+f}})}catch(e){}ok(window.ZXingWASM)};s.onerror=()=>{scZX=null;bad(new Error('rede'))};document.head.appendChild(s)});return scZX}
+async function scCodes(full){
+  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector().detect(full);if(r&&r.length)return r.map(x=>({text:x.rawValue,format:x.format}))}catch(e){}}
+  try{const Z=await scLoadZX(),x=full.getContext('2d',{willReadFrequently:true}),im=x.getImageData(0,0,full.width,full.height);
+    const r=await Z.readBarcodes(im,{tryHarder:true,maxNumberOfSymbols:3,formats:['DataMatrix','QRCode','Code128','EAN-13','EAN-8','UPC-A','Code39','ITF']});
+    return (r||[]).filter(b=>b.isValid&&b.text).map(b=>({text:b.text,format:b.format}))}catch(e){return []}
+}
+// GS1 (DataMatrix/Code128 de fabricante): (01) produto, (17) validade AAMMDD, (10) lote, (21) série
+function scGS1(t){
+  t=String(t||'');const o={};
+  if(/\(\d{2,4}\)/.test(t)){for(const m of t.matchAll(/\((\d{2,4})\)([^(]*)/g))o[m[1]]=m[2].trim()}
+  else{let s=t.replace(/^\]d2|^\]C1|^\]Q3/,'');const FIX={'00':18,'01':14,'02':14,'11':6,'15':6,'17':6},G='\x1d';
+    for(let n=0;s&&n<12;n++){const ai=s.slice(0,2);if(FIX[ai]){o[ai]=s.slice(2,2+FIX[ai]);s=s.slice(2+FIX[ai])}else if(ai==='10'||ai==='21'||ai==='24'||ai==='30'){const e=s.indexOf(G,2);o[ai]=s.slice(2,e<0?undefined:e);s=e<0?'':s.slice(e+1)}else break}}
+  if(!o['01']&&!o['17']&&!o['10'])return null;
+  const d=o['17'];let val='';if(d&&/^\d{6}$/.test(d)){const y=2000+ +d.slice(0,2),m=+d.slice(2,4);let dd=+d.slice(4,6);if(!dd)dd=new Date(y,m,0).getDate();if(m>=1&&m<=12)val=`${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`}
+  return {val,lote:o['10']||'',cod:o['01']||''};
+}
+async function scOCR(canvas,full){
+  const codes=full?await scCodes(full):[];let gs=null,plain=null;
+  for(const c of codes){const g=scGS1(c.text);if(g&&!gs)gs=g;else if(!g&&!plain)plain=c.text}
+  if(plain&&!gs)return {lines:[{t:scClean(plain).slice(0,80),c:100}],code:true};
   const w=await scLoadOCR();
   let best=null;
   for(let k=0;k<3;k++){
@@ -104,13 +131,14 @@ async function scOCR(canvas){
     if(!best||score>best.score)best={lines,score};
     if(best.score>=70)break; // boa leitura: não precisa girar
   }
-  return {lines:best.lines,conf:best.score};
+  return {lines:best.lines,conf:best.score,gs1:gs};
 }
+function scFull(src,w,h){const k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,c.width,c.height);return c}
 async function scRead(src,w,h,fromVideo){
   if(SC.busy)return;SC.busy=true;scBusy('Lendo…',0);
   try{
     const c=scGrab(src,w,h,fromVideo);
-    const r=await scOCR(c);
+    const r=await scOCR(c,SC.purpose==='box'?null:scFull(src,w,h));
     if(SC.purpose==='box')scBoxResult(r);else scShowForm(r);
   }catch(e){toast(e&&e.message==='rede'?'Sem internet para baixar o leitor de texto. Tente de novo com conexão.':'Não consegui ler. Tente de novo ou digite o nome.')}
   finally{SC.busy=false;scBusy(null)}
@@ -179,26 +207,40 @@ scD.addEventListener('click',e=>{const b=e.target.closest('[data-scmode]');if(b)
 /* --- formulário com o que foi lido --- */
 scEl('scCu').innerHTML=CU.map(u=>`<option>${esc(u)}</option>`).join('');scEl('scVu').innerHTML=VU.map(u=>`<option>${esc(u)}</option>`).join('');
 // tenta achar na etiqueta: datas, concentração, volume e quem preparou
+const scMON={jan:1,fev:2,feb:2,mar:3,abr:4,apr:4,mai:5,may:5,jun:6,jul:7,ago:8,aug:8,set:9,sep:9,out:10,oct:10,nov:11,dez:12,dec:12};
 function scParse(lines){
-  const o={dates:[]},txt=lines.map(l=>l.t);const keep=[];
-  const toIso=(d,m,y)=>{d=+d;m=+m;y=+y;if(y<100)y+=2000;if(d<1||d>31||m<1||m>12||y<2000||y>2099)return '';return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
-  for(let t of txt){
-    const kVal=/\b(val|venc|exp|v[aá]lido)/i.test(t),kPrep=/\b(prep|fab|feito|abert|data|em)\b/i.test(t);
-    t=t.replace(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2,4})/g,(m,d,mm,y)=>{const v=toIso(d,mm,y);if(v)o.dates.push({v,k:kVal?'val':kPrep?'prep':''});return v?' ':m});
+  const o={dates:[]},keep=[],last=(y,m)=>new Date(y,m,0).getDate();
+  const toIso=(d,m,y)=>{d=+d;m=+m;y=+y;if(y<100)y+=2000;if(!d)d=last(y,m);if(d<1||d>31||m<1||m>12||y<2000||y>2099)return '';return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
+  const MON='(jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-zç]*\\.?';
+  for(const L of lines){let t=L.t;
+    const kVal=/\b(e[xk]s?p|val|venc|v[aá]lid|use\s*by|best\s*bef)/i.test(t),kPrep=/\b(prep|fab|feito|abert|mfg|manuf|data)/i.test(t);
+    const push=(v,named)=>{if(v)o.dates.push({v,k:kVal?'val':kPrep?'prep':named?'val':''});return v?' ':null};
+    t=t.replace(new RegExp('(\\d{1,2})\\s*[-./ ]?\\s*'+MON+'\\s*[-./ ]?\\s*(\\d{4}|\\d{2})\\b','gi'),(m,d,mo,y)=>push(toIso(d,scMON[mo.slice(0,3).toLowerCase()],y),1)??m);
+    t=t.replace(new RegExp('\\b'+MON+'\\s*[-./ ]?\\s*(\\d{4})\\b','gi'),(m,mo,y)=>push(toIso(0,scMON[mo.slice(0,3).toLowerCase()],y),1)??m);
+    t=t.replace(/\b(20\d\d)\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\b/g,(m,y,mm,d)=>push(toIso(d,mm,y))??m);
+    t=t.replace(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2,4})/g,(m,d,mm,y)=>push(toIso(d,mm,y))??m);
+    t=t.replace(/\b(20\d\d)\s*[-\/]\s*(\d{1,2})\b|\b(\d{1,2})\s*\/\s*(20\d\d)\b/g,(m,y1,m1,m2,y2)=>push(y1?toIso(0,m1,y1):toIso(0,m2,y2),kVal)??m);
+    const lt=t.match(/\b(?:LOT|Lote|Batch)\b\.?\s*(?:No\.?|N[ºo°]\.?|#)?\s*[:.\-]?\s*([A-Z0-9][A-Z0-9\-\/]{2,})/i);
+    if(lt&&/\d/.test(lt[1])&&!o.lote){o.lote=lt[1];t=t.replace(lt[0],' ')}
+    const cd=t.match(/\b(?:Part|Cat(?:alog)?|REF|P\/N|Art|C[óo]d(?:igo)?)\b\.?\s*(?:No\.?|N[ºo°]\.?|#)?\s*[:.\-]?\s*([A-Z0-9][A-Z0-9\-\.\/]{2,})/i);
+    if(cd&&/\d/.test(cd[1])&&!o.cod){o.cod=cd[1];t=t.replace(cd[0],' ')}
     const c=t.match(/(\d+(?:[.,]\d+)?)\s*(mM|µM|uM|nM|M|%|mg\/m[lL]|[µu]g\/m[lL]|ng\/[µu][lL]|g\/[lL]|U\/[µu][lL]|[xX])(?![A-Za-z])/);
     if(c&&!o.conc){o.conc=c[1].replace('.',',');let u=c[2].replace(/^u/,'µ').replace(/l$/,'L').replace('ng/uL','ng/µL').replace('U/uL','U/µL');if(/^x$/i.test(u))u='X';o.cu=CU.includes(u)?u:'';t=t.replace(c[0],' ')}
     const v=t.match(/(\d+(?:[.,]\d+)?)\s*(m[lL]|[µu][lL]|L|kg|mg|g)(?![A-Za-z\/])/);
     if(v&&!o.vol){o.vol=v[1].replace('.',',');let u=v[2].replace(/^u/,'µ').replace(/l$/,'L');o.vu=VU.includes(u)?u:'';t=t.replace(v[0],' ')}
     const r=t.match(/\b(?:por|resp\.?|prep\.?\s*por)\s*[:\-]?\s*([A-Za-zÀ-ú][A-Za-zÀ-ú.]+(?:\s+[A-Za-zÀ-ú][A-Za-zÀ-ú.]+)?)/i);
     if(r&&!o.resp){o.resp=r[1];t=t.replace(r[0],' ')}
-    t=scClean(t.replace(/\b(val(idade)?|venc(imento)?|exp|prep(arado)?|fab|lote|data|por)\b\.?\s*:?/gi,' '));if((t.match(/[\p{L}]/gu)||[]).length>=2)keep.push(t);
+    t=scClean(t.replace(/\b(val(idade)?|venc(imento)?|exp(iration|iry)?(\s*date)?|use\s*by|prep(arado)?|fab|lote?|data|por|no\.?)\b\.?\s*:?/gi,' '));
+    if((t.match(/[\p{L}]/gu)||[]).length>=3)keep.push({t,h:L.h||0,c:L.c||0});
   }
   const today=ymd(new Date()),ds=o.dates;
   o.val=(ds.find(d=>d.k==='val')||{}).v||'';o.prep=(ds.find(d=>d.k==='prep')||{}).v||'';
   const rest=ds.filter(d=>!d.k).map(d=>d.v).sort();
   if(!o.val&&!o.prep&&rest.length>1){o.prep=rest[0];o.val=rest[rest.length-1]}
   else if(rest.length){const d=rest[0];if(!o.val&&(o.prep||d>today))o.val=d;else if(!o.prep)o.prep=d}
-  o.nome=keep[0]||'';return o;
+  // o nome costuma ser o texto maior do rótulo
+  const big=keep.slice().sort((a,b)=>b.h-a.h||b.c-a.c)[0];
+  o.nome=(big&&big.h>(keep[0].h||0)*1.15?big:keep[0]||{t:''}).t.replace(/(\s+[^\s]{1,2})+$/,'');return o;
 }
 scEl('scTipo').innerHTML=TYPES.map(t=>`<option>${esc(t[0])}</option>`).join('');
 const scTam=(cat,v)=>{const S=cat==='bot'?BOT:JAR;scOpt(scEl('scTam'),Object.keys(S).map(k=>[k,k]),S[v]?v:(cat==='bot'?'1 L':'100 g'))};
@@ -210,14 +252,17 @@ function scShowForm(r,x){
   SC.lines=r.lines||[];scEl('scErr').textContent='';
   const nome=x?x.nome:(SC.lines[0]?SC.lines[0].t.slice(0,80):'');
   const low=!x&&SC.lines.length&&!r.code&&r.conf<60;
-  scEl('scLines').innerHTML=SC.lines.length?`<small>${r.code?'Código lido:':low?'<span class="sc-low">Leitura com pouca certeza, confira o nome.</span> Toque para usar:':'Lido na etiqueta. Toque para usar:'}</small>`+SC.lines.map((l,i)=>`<button type="button" data-scl="${i}" aria-pressed="${i===0&&!x}">${esc(l.t)}</button>`).join(''):(x||r.typed?'':'<small class="sc-low">Não consegui ler nada. Digite o nome ou toque em "Ler de novo".</small>');
+  scEl('scLines').innerHTML=SC.lines.length?`<small>${r.code?'Código lido:':low?'<span class="sc-low">Leitura com pouca certeza, confira o nome.</span> Toque para usar:':'Lido na etiqueta. Toque para usar:'}</small>`+SC.lines.slice(0,8).map((l,i)=>`<button type="button" data-scl="${i}" aria-pressed="${i===0&&!x}">${esc(l.t)}</button>`).join(''):(x||r.typed?'':'<small class="sc-low">Não consegui ler nada. Digite o nome ou toque em "Ler de novo".</small>');
   scEl('scNome').value=nome;
   if(SC.mode==='i'){const P=x?cleanI(x):scParse(SC.lines),me=window.atlasUser?(atlasUser.nome||atlasUser.username||''):'';
     if(!x&&P.nome)scEl('scNome').value=P.nome.slice(0,80);
     scEl('scConc').value=P.conc||'';if(P.cu)scEl('scCu').value=P.cu;scEl('scVol').value=P.vol||'';if(P.vu)scEl('scVu').value=P.vu;
     if(!x&&P.vol&&P.vu){const cat=/L$/.test(P.vu)?'bot':'jar',S=cat==='bot'?BOT:JAR,n=parseFloat(String(P.vol).replace(',','.')),u=P.vu==='L'?'1 L':P.vu==='kg'?'1 kg':`${n} ${P.vu}`;
       scEl('scCat').value=cat;scTam(cat,S[u]?u:scEl('scTam').value);SC.cor=cat==='bot'?'#2f6fdb':'#e07b28';scPaint()}
-    scEl('scPrep').value=P.prep||'';scEl('scVal').value=P.val||'';scEl('scResp').value=P.resp||(x?'':me)}
+    const G=!x&&r.gs1||{};if(G.val)P.val=G.val;if(G.lote)P.lote=G.lote;if(G.cod&&!P.cod)P.cod=G.cod;
+    scEl('scPrep').value=P.prep||'';scEl('scVal').value=P.val||'';scEl('scResp').value=P.resp||(x?'':me);scEl('scLote').value=P.lote||'';scEl('scCod').value=P.cod||'';
+    for(const b of scEl('scLines').querySelectorAll('[data-scl]'))b.setAttribute('aria-pressed',!x&&SC.lines[+b.dataset.scl].t===scEl('scNome').value);
+    if(G.val||G.lote)scEl('scLines').insertAdjacentHTML('afterbegin','<small>Código do fabricante lido: lote e validade vieram dele.</small>')}
   scEl('scSFields').hidden=SC.mode!=='s';scEl('scIFields').hidden=SC.mode==='s';
   if(SC.mode==='s'){
     const p=scBox(),{g,free}=scFree(),opts=free.map(f=>[f.i,rowL(f.row)+(f.col+1)]);
@@ -256,7 +301,7 @@ scEl('scSave').onclick=()=>{
     const q=scQ(),d=+scEl('scD').value||0,slot=+scEl('scSlot').value,o=itemAt(0,0,d,slot,q);
     if((o&&o.id!==SC.edit)||used(K(0,0,d,slot),q)){scEl('scErr').textContent='Essa posição está ocupada.';return}
     const old=SC.edit&&items.find(y=>y.id===SC.edit);
-    const x=cleanI(Object.assign({},old||{obs:''},{id:SC.edit||newId(),eq:q.id,s:0,r:0,d,slot,cat:scEl('scCat').value,tam:scEl('scTam').value,nome,cor:SC.cor,conc:scEl('scConc').value.trim(),cu:scEl('scCu').value,vol:scEl('scVol').value.trim(),vu:scEl('scVu').value,prep:scEl('scPrep').value,val:scEl('scVal').value,resp:scEl('scResp').value.trim()}));
+    const x=cleanI(Object.assign({},old||{obs:''},{id:SC.edit||newId(),eq:q.id,s:0,r:0,d,slot,cat:scEl('scCat').value,tam:scEl('scTam').value,nome,cor:SC.cor,conc:scEl('scConc').value.trim(),cu:scEl('scCu').value,vol:scEl('scVol').value.trim(),vu:scEl('scVu').value,prep:scEl('scPrep').value,val:scEl('scVal').value,resp:scEl('scResp').value.trim(),lote:scEl('scLote').value.trim(),cod:scEl('scCod').value.trim()}));
     putI(x);if(!wasEdit)SC.added.push({t:'i',id:x.id});
   }
   SC.edit=null;scList();toast(wasEdit?'Corrigido.':'Salvo.');

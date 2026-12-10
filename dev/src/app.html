@@ -201,6 +201,7 @@ dialog textarea{height:auto;min-height:90px;padding:8px 10px;resize:vertical}
   <div class="two"><label>Concentração<span class="qty"><input name="conc" inputmode="decimal" maxlength="12" placeholder="100"><select name="cu"></select></span></label><label>Volume ou massa<span class="qty"><input name="vol" inputmode="decimal" maxlength="12" placeholder="500"><select name="vu"></select></span></label></div>
   <div class="two"><label>Preparado ou aberto em<input name="prep" type="date"></label><label>Validade<input name="val" type="date"></label></div>
   <div class="two"><label>Quem preparou<input name="resp" maxlength="60"></label><label>Lote<input name="lote" maxlength="40"></label></div>
+  <label>Código do produto (Part No., Cat.)<input name="cod" maxlength="40"></label>
   <label>Revalidado até (se venceu e foi testado de novo)<input name="reval" type="date"></label>
   <div class="two"><label>Gaveta<select name="d"></select></label><label>Posição na gaveta<select name="slot"></select></label></div>
   <label>Cor da tampa e do rótulo<span class="sw" id="iSw"></span></label>
@@ -244,7 +245,7 @@ const CU=['M','mM','µM','nM','%','% (m/v)','% (v/v)','mg/mL','µg/mL','ng/µL',
 const isD=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v:'';
 function cleanI(x){const cat=x.cat==='bot'?'bot':'jar',S=cat==='bot'?BOT:JAR,n=v=>Math.max(0,parseInt(v)||0);return {id:String(x.id),eq:String(x.eq||''),s:n(x.s),r:n(x.r),d:n(x.d),slot:n(x.slot),cat,tam:S[x.tam]?x.tam:Object.keys(S)[3],nome:String(x.nome||'Sem nome').slice(0,80),cor:/^#[0-9a-f]{6}$/i.test(x.cor||'')?x.cor:'#2f6fdb',obs:String(x.obs||'').slice(0,600),
   conc:String(x.conc??'').replace('.',',').slice(0,12),cu:CU.includes(x.cu)?x.cu:CU[1],vol:String(x.vol??'').replace('.',',').slice(0,12),vu:VU.includes(x.vu)?x.vu:(cat==='bot'?'mL':'g'),
-  resp:String(x.resp||'').slice(0,60),lote:String(x.lote||'').slice(0,40),prep:isD(x.prep),val:isD(x.val),reval:isD(x.reval)}}
+  resp:String(x.resp||'').slice(0,60),lote:String(x.lote||'').slice(0,40),cod:String(x.cod||'').slice(0,40),prep:isD(x.prep),val:isD(x.val),reval:isD(x.reval)}}
 function expSt(i){const e=i.reval&&i.reval>(i.val||'')?i.reval:i.val;if(!e)return null;const t=ymd(new Date()),days=Math.round((new Date(e+'T12:00')-new Date(t+'T12:00'))/864e5);
   if(days<0)return {k:'exp',c:'#c0392b',t:i.reval&&e===i.reval?`Revalidação vencida em ${fmtD(e)}`:`Vencido desde ${fmtD(e)}`};
   const rv=i.reval&&e===i.reval&&i.val&&i.val<t;if(days<=30)return {k:'soon',c:'#b7791f',t:(rv?'Revalidado, vence ':'Vence ')+(days===0?'hoje':days===1?'amanhã':`em ${days} dias`)+` (${fmtD(e)})`};
@@ -252,7 +253,7 @@ function expSt(i){const e=i.reval&&i.reval>(i.val||'')?i.reval:i.val;if(!e)retur
 const qtyT=(n,u)=>n?`${n} ${u}`:'';
 function itemTag(i){const e=expSt(i),q=[qtyT(i.conc,i.cu),qtyT(i.vol,i.vu)].filter(Boolean).join(' · '),L=[];
   if(q)L.push(`<span class="mono">${esc(q)}</span>`);if(i.prep||i.resp)L.push(`<span>${i.cat==='bot'?'Preparado':'Aberto'}${i.prep?' em '+fmtD(i.prep):''}${i.resp?' por '+esc(i.resp):''}</span>`);
-  if(i.val)L.push(`<span>Validade: ${fmtD(i.val)}</span>`);if(i.reval)L.push(`<span>Revalidado até: ${fmtD(i.reval)}</span>`);if(i.lote)L.push(`<span>Lote: ${esc(i.lote)}</span>`);
+  if(i.val)L.push(`<span>Validade: ${fmtD(i.val)}</span>`);if(i.reval)L.push(`<span>Revalidado até: ${fmtD(i.reval)}</span>`);if(i.lote)L.push(`<span>Lote: ${esc(i.lote)}</span>`);if(i.cod)L.push(`<span>Código: ${esc(i.cod)}</span>`);
   return (e?`<span class="exp" style="background:${e.c}">${esc(e.t)}</span>`:'')+(L.length?`<div class="lbl-tag">${L.join('')}</div>`:'')}
 function demoItems(){return [
   {id:'it1',eq:'f4',d:0,slot:0,cat:'bot',tam:'1 L',nome:'Fosfato de potássio',cor:'#2f6fdb',obs:'Tampão estoque, pH 7,0',conc:'100',cu:'mM',vol:'1',vu:'L',prep:'2026-11-03',val:'2027-05-03',resp:'Vinicius'},
@@ -894,7 +895,7 @@ function openItem(x,pre){
   if(ro())return;editingI=x?x.id:null;const p=x||pre;
   $('#fiTitle').textContent=x?'Editar':(p.cat==='bot'?'Novo frasco de solução':'Novo pote de reagente');$('#fiErr').textContent='';
   fI.cu.innerHTML=CU.map(u=>`<option>${esc(u)}</option>`).join('');fI.vu.innerHTML=VU.map(u=>`<option>${esc(u)}</option>`).join('');
-  {const z=x?cleanI(x):cleanI({cat:p.cat});for(const k of ['conc','cu','vol','vu','prep','val','lote','reval'])fI[k].value=z[k];fI.resp.value=x?z.resp:(window.atlasUser?(atlasUser.nome||atlasUser.username||''):'')}
+  {const z=x?cleanI(x):cleanI({cat:p.cat});for(const k of ['conc','cu','vol','vu','prep','val','lote','cod','reval'])fI[k].value=z[k];fI.resp.value=x?z.resp:(window.atlasUser?(atlasUser.nome||atlasUser.username||''):'')}
   fI.cat.value=p.cat;tamOpts(p.cat,x?x.tam:(p.cat==='bot'?'1 L':'100 g'));fI.nome.value=x?x.nome:'';fI.obs.value=x?x.obs:'';iCor=x?x.cor:(p.cat==='bot'?'#2f6fdb':'#e07b28');paintSw();
   fI.d.innerHTML=ordD().map(i=>`<option value="${i}">${esc(drawerN(0,0,i))}</option>`).join('');fI.d.value=p.d;slotOpts(p.d,p.slot);
   $('#dlgI').showModal();
@@ -904,7 +905,7 @@ fI.addEventListener('submit',e=>{
   if(!fI.nome.value.trim()){$('#fiErr').textContent='Dê um nome.';return}
   const d=+fI.d.value,slot=+fI.slot.value,o=itemAt(0,0,d,slot);
   if((o&&o.id!==editingI)||used(K(0,0,d,slot))){$('#fiErr').textContent='Essa posição está ocupada.';return}
-  const x=cleanI({id:editingI||newId(),eq:cfg.id,s:0,r:0,d,slot,cat:fI.cat.value,tam:fI.tam.value,nome:fI.nome.value.trim(),cor:iCor,obs:fI.obs.value.trim(),conc:fI.conc.value.trim(),cu:fI.cu.value,vol:fI.vol.value.trim(),vu:fI.vu.value,prep:fI.prep.value,val:fI.val.value,reval:fI.reval.value,resp:fI.resp.value.trim(),lote:fI.lote.value.trim()});
+  const x=cleanI({id:editingI||newId(),eq:cfg.id,s:0,r:0,d,slot,cat:fI.cat.value,tam:fI.tam.value,nome:fI.nome.value.trim(),cor:iCor,obs:fI.obs.value.trim(),conc:fI.conc.value.trim(),cu:fI.cu.value,vol:fI.vol.value.trim(),vu:fI.vu.value,prep:fI.prep.value,val:fI.val.value,reval:fI.reval.value,resp:fI.resp.value.trim(),lote:fI.lote.value.trim(),cod:fI.cod.value.trim()});
   $('#dlgI').close();selItem=x.id;putI(x);if(st.lv!==4||st.d!==d)go({lv:4,s:0,r:0,d},true);toast(editingI?'Atualizado.':'Colocado na '+lvW(d)+'.');
 });
 
