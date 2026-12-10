@@ -18,6 +18,11 @@ create table if not exists public.profiles (
   decided_at  timestamptz
 );
 
+-- Aluno(a) ou orientador(a)
+alter table public.profiles add column if not exists papel text not null default 'aluno';
+alter table public.profiles drop constraint if exists profiles_papel_check;
+alter table public.profiles add constraint profiles_papel_check check (papel in ('aluno','orientador'));
+
 create or replace function public.is_approved() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and status = 'aprovado')
@@ -152,7 +157,8 @@ declare u public.profiles;
 begin
   select * into u from public.profiles where id = auth.uid();
   insert into public.audit_log (user_id, username, orientador, tabela, registro, acao, resumo, antes, depois)
-  values (auth.uid(), u.username, u.orientador, p_tabela, p_reg, p_acao, p_resumo, p_antes, p_depois);
+  values (auth.uid(), u.username, case when u.papel = 'orientador' then 'orientador(a)' else u.orientador end,
+          p_tabela, p_reg, p_acao, p_resumo, p_antes, p_depois);
 end $$;
 revoke execute on function public.log_it(text,text,text,text,jsonb,jsonb) from public, anon, authenticated;
 
@@ -238,7 +244,7 @@ create or replace function public.audit_profile() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
-    perform public.log_it('profiles', new.id::text, 'cadastrou', 'Pediu acesso: ' || new.username || ' (orientador(a) ' || new.orientador || ')', null, null);
+    perform public.log_it('profiles', new.id::text, 'cadastrou', 'Pediu acesso: ' || new.username || case when new.papel = 'orientador' then ' (orientador(a))' else ' (aluno(a) de ' || new.orientador || ')' end, null, null);
   elsif new.status is distinct from old.status then
     perform public.log_it('profiles', new.id::text, new.status,
       case new.status when 'aprovado' then 'Aprovou ' when 'recusado' then 'Recusou ' else 'Voltou para pendente: ' end || new.username, null, null);

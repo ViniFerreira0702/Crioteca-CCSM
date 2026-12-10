@@ -21,6 +21,8 @@ $('#gForgotL').onclick=()=>{$('#gForgot').email.value=$('#gLogin').email.value;s
 $$('#gCard [data-back]').forEach(b=>b.onclick=()=>{show('auth');tab(false)});
 $$('#gCard [data-out]').forEach(b=>b.onclick=()=>signOut());
 $('#gProfile').orientador.innerHTML='<option value="">Escolha…</option>'+ORIENTADORES.map(o=>`<option>${esc(o)}</option>`).join('');
+$('#gProfile').addEventListener('change',e=>{if(e.target.name==='papel')$('#gOriL').textContent=e.target.value==='orientador'?'Quem é você':'Seu orientador(a)'});
+const papelL=p=>p.papel==='orientador'?`orientador(a)`:`aluno(a) de ${p.orientador}`;
 const busy=(f,on)=>{const b=f.querySelector('.go');if(b)b.disabled=on};
 const say=(f,t,ok)=>{const m=f.querySelector('.msg');m.textContent=t||'';m.classList.toggle('ok',!!ok)};
 const ptErr=e=>{const m=String(e&&e.message||e||'');
@@ -52,7 +54,7 @@ $('#gNewPass').onsubmit=async e=>{e.preventDefault();const f=e.target;busy(f,tru
   if(error){say(f,ptErr(error));return}recovering=false;f.reset();history.replaceState(null,'',here());route()};
 $('#gProfile').onsubmit=async e=>{e.preventDefault();const f=e.target;busy(f,true);say(f,'');
   const {data:{user}}=await sb.auth.getUser();if(!user){busy(f,false);show('auth');return}
-  const {error}=await sb.from('profiles').insert({id:user.id,username:f.username.value.trim(),nome:f.nome.value.trim(),orientador:f.orientador.value});busy(f,false);
+  const {error}=await sb.from('profiles').insert({id:user.id,username:f.username.value.trim(),nome:f.nome.value.trim(),orientador:f.orientador.value,papel:f.papel.value});busy(f,false);
   if(error){say(f,error.code==='23505'?'Esse nome de usuário já existe. Escolha outro.':error.code==='23514'?'Nome de usuário: 3 a 30 letras, números, ponto, hífen ou sublinhado.':ptErr(error));return}
   route()};
 $('#gRecheck').onclick=()=>route();
@@ -72,7 +74,7 @@ async function doRoute(){
   if(prof.status==='aprovado'){enter(prof);return}
   watchMine(session.user.id);
   if(prof.status==='recusado'){show('rejected');return}
-  $('#gWho').innerHTML=`<dt>Usuário</dt><dd>${esc(prof.username)}</dd><dt>Nome</dt><dd>${esc(prof.nome||'—')}</dd><dt>Orientador(a)</dt><dd>${esc(prof.orientador)}</dd><dt>E-mail</dt><dd>${esc(prof.email||session.user.email)}</dd>`;
+  $('#gWho').innerHTML=`<dt>Usuário</dt><dd>${esc(prof.username)}</dd><dt>Nome</dt><dd>${esc(prof.nome||'—')}</dd><dt>Vínculo</dt><dd>${esc(prof.papel==='orientador'?'Orientador(a): '+prof.orientador:'Aluno(a) de '+prof.orientador)}</dd><dt>E-mail</dt><dd>${esc(prof.email||session.user.email)}</dd>`;
   show('pending');
 }
 function watchMine(uid){if(pendCh)return;
@@ -112,7 +114,7 @@ function setupUser(p){
   b.innerHTML=`<span class="av">${esc(ini)}</span><span class="un">${esc(p.username)}</span><span class="bdg" id="uBdg" hidden></span>`;
   const act=$('.top .actions');act.insertBefore(b,act.firstChild);
   const o=document.createElement('button');o.className='btn';o.id='bOut';o.type='button';o.title='Sair do app';o.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="t">Sair</span>';o.onclick=()=>signOut();act.appendChild(o);
-  $('#umName').textContent=p.nome||p.username;$('#umSub').textContent=`@${p.username} · orientador(a) ${p.orientador}${p.is_admin?' · administrador':''}`;
+  $('#umName').textContent=p.nome||p.username;$('#umSub').textContent=`@${p.username} · ${papelL(p)}${p.is_admin?' · administrador':''}`;
   const menu=$('#uMenu');
   b.onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};
   addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true});
@@ -155,7 +157,7 @@ async function loadUsers(){const L=$('#uList');
     if(u.status!=='aprovado')bt+=`<button type="button" class="btn sm pri" data-u="${u.id}" data-do="aprovado">Aprovar</button>`;
     if(u.status==='pendente')bt+=`<button type="button" class="btn sm warn" data-u="${u.id}" data-do="recusado">Recusar</button>`;
     if(u.status==='aprovado'&&!me)bt+=`<button type="button" class="btn sm" data-u="${u.id}" data-do="${u.is_admin?'unadmin':'admin'}">${u.is_admin?'Tirar de administrador':'Tornar administrador'}</button><button type="button" class="btn sm warn" data-u="${u.id}" data-do="recusado">Bloquear acesso</button>`;
-    return `<div class="uitem"><div class="top2"><b>${esc(u.nome||u.username)}</b><span class="st ${u.status}">${u.status}${u.is_admin?' · admin':''}</span></div><small>@${esc(u.username)} · ${esc(u.email||'')}</small><small>Orientador(a): ${esc(u.orientador)} · pediu em ${fmtT(u.created_at)}</small>${bt?`<div class="btns">${bt}</div>`:''}</div>`}).join('')}
+    return `<div class="uitem"><div class="top2"><b>${esc(u.nome||u.username)}</b><span class="st ${u.status}">${u.status}${u.is_admin?' · admin':''}</span></div><small>@${esc(u.username)} · ${esc(u.email||'')}</small><small>${u.papel==='orientador'?'<b>Orientador(a)</b>':'Aluno(a) de '+esc(u.orientador)} · pediu em ${fmtT(u.created_at)}</small>${bt?`<div class="btns">${bt}</div>`:''}</div>`}).join('')}
 $('#uList').onclick=async e=>{const b=e.target.closest('[data-do]');if(!b)return;b.disabled=true;
   const d=b.dataset.do,patch=d==='admin'?{is_admin:true}:d==='unadmin'?{is_admin:false}:{status:d};
   const {error}=await sb.from('profiles').update(patch).eq('id',b.dataset.u);

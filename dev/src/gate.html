@@ -33,7 +33,7 @@
         </form>
         <form id="gSign" hidden>
           <h2>Pedir acesso</h2>
-          <p class="sub2">Crie sua conta. Depois você escolhe seu nome de usuário e orientador(a), e o acesso é liberado após aprovação.</p>
+          <p class="sub2">Crie sua conta. Depois você escolhe seu nome de usuário e se é aluno(a) ou orientador(a), e o acesso é liberado após aprovação.</p>
           <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
           <label>Senha (mínimo 8 caracteres)<input name="pass" type="password" autocomplete="new-password" minlength="8" required></label>
           <label>Repita a senha<input name="pass2" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -71,7 +71,11 @@
         <p class="sub2">É assim que você vai aparecer no histórico de quem criou ou mudou cada coisa.</p>
         <label>Nome de usuário<input name="username" required pattern="[a-zA-Z0-9._\-]{3,30}" maxlength="30" autocomplete="username" placeholder="ex.: vinicius.ferreira"></label>
         <label>Nome completo<input name="nome" maxlength="80" autocomplete="name" required></label>
-        <label>Orientador(a)<select name="orientador" required><option value="">Escolha…</option></select></label>
+        <fieldset class="papel"><legend>Você é</legend>
+          <label><input type="radio" name="papel" value="aluno" checked> Aluno(a)</label>
+          <label><input type="radio" name="papel" value="orientador"> Orientador(a)</label>
+        </fieldset>
+        <label><span id="gOriL">Seu orientador(a)</span><select name="orientador" required><option value="">Escolha…</option></select></label>
         <p class="msg" aria-live="polite"></p>
         <button class="go">Enviar para aprovação</button>
         <button type="button" class="ln" data-out>Sair desta conta</button>
