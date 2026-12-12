@@ -2114,7 +2114,7 @@ function ghImportOpen(t){if(ro())return;const gs=ghEnvsGH();if(!gs.length){toast
   $('#piTxt').value=t||'';$('#piFile').value='';piReset();$('#dlgPi').showModal()}
 function piReset(){piPlan=null;$('#piSum').innerHTML='';$('#piErr').textContent='';$('#piGo').textContent='Conferir';$('#piGo').disabled=false}
 $('#piTxt').addEventListener('input',piReset);$('#piEnv').addEventListener('change',piReset);
-$('#piFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;let t=await f.text();if(t.includes('�')){const b=await f.arrayBuffer();t=new TextDecoder('windows-1252').decode(b)}$('#piTxt').value=t;piReset()});
+$('#piFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;let t=await f.text();if(t.includes(String.fromCharCode(65533))){const b=await f.arrayBuffer();t=new TextDecoder('windows-1252').decode(b)}$('#piTxt').value=t;piReset()});
 function ghParse(t,e){
   const rows=parseCSV(t.replace(/^﻿/,'').trim()).filter(r=>r.some(c=>String(c).trim()));if(rows.length<2)throw new Error('A tabela precisa de um cabeçalho e pelo menos uma linha.');
   const hd=rows.shift().map(h=>norm(h).trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''));
