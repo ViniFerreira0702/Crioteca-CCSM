@@ -22,3 +22,23 @@
   <p class="err" id="piErr"></p>
   <div class="foot"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button type="button" class="btn pri" id="piGo">Conferir</button></div>
 </form></dialog>
+<input type="file" id="phOne" accept="image/*" multiple hidden>
+<dialog id="dlgPh" class="phd"><form method="dialog">
+  <img id="phImg" alt="Foto da planta">
+  <p class="note" id="phCap"></p>
+  <div class="foot"><button type="button" class="btn warn" id="phDel" style="margin-right:auto">Remover foto</button><button class="btn pri" value="cancel">Fechar</button></div>
+</form></dialog>
+<dialog id="dlgPb"><form method="dialog">
+  <h2>Enviar fotos em lote</h2>
+  <p class="note">Escolha várias fotos de uma vez. Eu reconheço a planta pelo nome do arquivo (por exemplo <span class="mono">01_planta005_2026-12-11.jpg</span> ou <span class="mono">E4-P005.jpg</span>) e a data também. As fotos são reduzidas para ocupar pouco espaço.</p>
+  <label>Fotos<input type="file" id="pbFiles" accept="image/*" multiple></label>
+  <div id="pbList" class="pbl"></div>
+  <p class="err" id="pbErr"></p>
+  <div class="foot"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button type="button" class="btn pri" id="pbGo" disabled>Enviar</button></div>
+</form></dialog>
+<dialog id="dlgEv"><form method="dialog" id="fEv">
+  <h2 id="evTitle">Registrar evento</h2>
+  <div class="two"><label>Data<input type="date" id="evD" required></label><label>Tipo<select id="evT"></select></label></div>
+  <label>Descrição<textarea id="evX" maxlength="600"></textarea></label>
+  <div class="foot"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Salvar</button></div>
+</form></dialog>

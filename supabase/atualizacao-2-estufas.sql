@@ -3,7 +3,8 @@
 -- 1) cria a tabela de plantas (mesmas regras de acesso das amostras)
 -- 2) o histórico passa a registrar plantas ("Criou a planta ...")
 -- 3) liga o tempo real para plantas
--- 4) cria a "Estufa 4" com duas bancadas de 2 linhas × 38 vasos (dá para mudar no app)
+-- 4) cria o armazenamento privado de fotos das plantas (só quem tem acesso aprovado vê)
+-- 5) cria a "Estufa 4" com duas bancadas de 2 linhas × 38 vasos (dá para mudar no app)
 
 create table if not exists public.plants (
   id text primary key,
@@ -36,8 +37,8 @@ begin
   oque := case tg_table_name when 'samples' then 'a amostra' when 'plants' then 'a planta' else 'o reagente' end;
   if tg_op = 'INSERT' then acao := 'criou';
   elsif tg_op = 'DELETE' then acao := 'apagou';
-  elsif (o - 'nome' - 'tipo' - 'data' - 'resp' - 'obs' - 'tam' - 'cor' - 'cat' - 'codigo' - 'especie' - 'variedade' - 'orientador' - 'status')
-        is distinct from (n - 'nome' - 'tipo' - 'data' - 'resp' - 'obs' - 'tam' - 'cor' - 'cat' - 'codigo' - 'especie' - 'variedade' - 'orientador' - 'status') then acao := 'moveu';
+  elsif (o - 'nome' - 'tipo' - 'data' - 'resp' - 'obs' - 'tam' - 'cor' - 'cat' - 'codigo' - 'especie' - 'variedade' - 'orientador' - 'status' - 'trat' - 'vigor' - 'sint' - 'ev' - 'fotos')
+        is distinct from (n - 'nome' - 'tipo' - 'data' - 'resp' - 'obs' - 'tam' - 'cor' - 'cat' - 'codigo' - 'especie' - 'variedade' - 'orientador' - 'status' - 'trat' - 'vigor' - 'sint' - 'ev' - 'fotos') then acao := 'moveu';
   else acao := 'alterou';
   end if;
   perform public.log_it(tg_table_name, reg, acao, initcap(acao) || ' ' || oque || ' "' || nome || '"', o, n);
@@ -102,6 +103,17 @@ do $$ begin
   alter publication supabase_realtime add table public.plants;
 exception when duplicate_object then null;
 end $$;
+
+-- Fotos das plantas: pasta privada "plantas" no Storage do Supabase
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('plantas', 'plantas', false, 10485760, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+drop policy if exists "plantas: aprovados veem" on storage.objects;
+create policy "plantas: aprovados veem" on storage.objects for select to authenticated using (bucket_id = 'plantas' and public.is_approved());
+drop policy if exists "plantas: aprovados enviam" on storage.objects;
+create policy "plantas: aprovados enviam" on storage.objects for insert to authenticated with check (bucket_id = 'plantas' and public.is_approved());
+drop policy if exists "plantas: aprovados apagam" on storage.objects;
+create policy "plantas: aprovados apagam" on storage.objects for delete to authenticated using (bucket_id = 'plantas' and public.is_approved());
 
 update public.config
    set data = jsonb_set(data, '{envs}', coalesce(data->'envs', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
