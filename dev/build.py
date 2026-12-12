@@ -18,11 +18,11 @@ rep('<title>Atlas −80 °C</title>','''<title>Crioteca · Lab. de Biotecnologia
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Crioteca">''')
 rep('family=IBM+Plex+Mono:wght@500;600&','family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@500;600&')
-rep('</style>\n</head>',rd('src/gate.css')+rd('src/scan.css')+rd('src/theme.css')+'</style>\n</head>')
+rep('</style>\n</head>',rd('src/gate.css')+rd('src/scan.css')+rd('src/theme.css')+rd('src/estufa.css')+'</style>\n</head>')
 rep('<body>\n','<body>\n'+rd('src/gate.html'))
 rep('<b>Atlas −80 °C</b>','<b>Crioteca</b>')
 rep('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>',
-    rd('src/extra.html')+rd('src/scan.html')+'<script src="config.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>')
+    rd('src/extra.html')+rd('src/scan.html')+rd('src/estufa.html')+'<script src="config.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>')
 # app logic
 rep("const LS='atlas80.v2';","const LS='atlas80.v2';\nconst LIVE=!!(window.ATLAS_CFG&&ATLAS_CFG.supabaseUrl&&ATLAS_CFG.supabaseKey&&window.supabase);\nconst CLOCK='<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 3-6.7\"/><path d=\"M3 4v5h5\"/><path d=\"M12 7v5l3 2\"/></svg>';\nconst HB=spec=>LIVE?`<button type=\"button\" class=\"hbtn\" data-hist='${esc(JSON.stringify(spec))}' title=\"Histórico: quem fez o quê\" aria-label=\"Ver histórico\">${CLOCK}</button>`:'';")
 rep("try{const j=JSON.parse(localStorage.getItem(LS)","if(LIVE){samples=[];items=[]}else try{const j=JSON.parse(localStorage.getItem(LS)")
@@ -45,7 +45,7 @@ rep("  putC();$('#dlgD').close();$('#imp').value='';","  for(const it of impItem
 i=s.index('async function connect(){');j=s.index('let started=false;',i)
 s=s[:i]+rd('src/connect.js')+'\n'+s[j:]
 rep("(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go1);setTimeout(go1,1500);",
-    rd('src/scan.js')+"\nwindow.atlasToast=toast;\nwindow.atlasBoot=()=>{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go1);setTimeout(go1,1500)};")
+    rd('src/scan.js')+rd('src/estufa.js')+"\nwindow.atlasToast=toast;\nwindow.atlasBoot=()=>{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go1);setTimeout(go1,1500)};")
 rep('</script>\n</body>','</script>\n<script>\n'+rd('src/gate.js')+'</script>\n<script>if(\'serviceWorker\' in navigator&&location.protocol===\'https:\')addEventListener(\'load\',()=>navigator.serviceWorker.register(\'sw.js\').catch(()=>{}));</script>\n</body>')
 open(os.path.join(D,'..','index.html'),'w',encoding='utf-8').write(s)
 print('built',len(s))

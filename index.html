@@ -375,6 +375,15 @@ dialog::backdrop{background:rgba(9,25,18,.5);backdrop-filter:blur(2px)}
   #toast{top:120px}
 }
 @media(max-width:760px){.brand{display:none}}
+/* casa de vegetação: lista de vasos da bancada */
+.ghg{display:grid;gap:3px;margin:6px 0 12px}
+.ghg .h{font:600 12px/1 "IBM Plex Mono",monospace;color:var(--mute);display:grid;place-items:center;min-height:26px}
+.pc{min-height:28px;min-width:0;border-radius:7px;border:1px dashed var(--line);background:none;padding:0 7px;font:500 12px/1 "IBM Plex Sans",sans-serif;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;cursor:pointer}
+.pc:hover{border-color:var(--acc)}
+.pc.f{border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 16%,var(--pan));box-shadow:inset 4px 0 0 var(--c)}
+.pc.sel{outline:3px solid var(--sig);outline-offset:1px}
+.pc.tgt{border:1.5px solid var(--leaf);background:color-mix(in srgb,var(--leaf) 10%,transparent)}
+#piSum p{margin:4px 0}
 </style>
 </head>
 <body>
@@ -534,7 +543,8 @@ dialog::backdrop{background:rgba(9,25,18,.5);backdrop-filter:blur(2px)}
 </form></dialog>
 <dialog id="dlgE"><form method="dialog" id="fE">
   <h2 id="feTitle">Ambiente</h2>
-  <label>Nome do ambiente (sala, corredor…)<input name="nome" maxlength="60" required></label>
+  <label>Nome do ambiente (sala, corredor, estufa…)<input name="nome" maxlength="60" required></label>
+  <label id="feTipoL">Tipo<select name="tipo"><option value="sala">Sala com freezers e geladeiras</option><option value="estufa">Casa de vegetação (bancadas com vasos)</option></select></label>
   <p class="err" id="feErr"></p>
   <div class="foot"><button type="button" class="btn warn" id="feDel" style="margin-right:auto">Remover ambiente</button><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Salvar</button></div>
 </form></dialog>
@@ -582,6 +592,7 @@ dialog::backdrop{background:rgba(9,25,18,.5);backdrop-filter:blur(2px)}
     <button type="button" data-f="apagou">Remoções</button>
     <button type="button" data-f="samples">Amostras</button>
     <button type="button" data-f="items">Reagentes</button>
+    <button type="button" data-f="plants">Plantas</button>
     <button type="button" data-f="estrutura">Estrutura</button>
     <button type="button" data-f="profiles">Acessos</button>
   </div>
@@ -663,6 +674,30 @@ dialog::backdrop{background:rgba(9,25,18,.5);backdrop-filter:blur(2px)}
   </div>
   <div class="sc-foot" id="scFoot" hidden><button type="button" class="btn pri" id="scFinish">Concluir</button></div>
 </dialog>
+<dialog id="dlgPl"><form method="dialog" id="fPl">
+  <h2 id="plTitle">Planta</h2>
+  <div class="two"><label>Nome<input name="nome" required maxlength="80"></label><label>Código (id)<input name="codigo" maxlength="60"></label></div>
+  <div class="two"><label>Espécie<input name="especie" maxlength="80" list="plEsp"></label><label>Variedade ou genótipo<input name="variedade" maxlength="80"></label></div>
+  <div class="two"><label>Data de plantio<input name="data" type="date"></label><label>Status<input name="status" maxlength="40" list="plSt"></label></div>
+  <label>Tratamento<input name="trat" maxlength="40" list="plTr" placeholder="HLB, Controle…"></label><datalist id="plTr"><option value="HLB"><option value="Controle"></datalist>
+  <div class="two"><label>Responsável<input name="resp" maxlength="60"></label><label>Orientador(a)<input name="orientador" maxlength="60" list="plOri"></label></div>
+  <label>Observações<textarea name="obs" maxlength="600"></textarea></label>
+  <div class="six" style="grid-template-columns:2fr 1fr 1fr"><label>Bancada<select name="bk"></select></label><label>Linha<select name="row"></select></label><label>Vaso<select name="col"></select></label></div>
+  <datalist id="plOri"></datalist><datalist id="plSt"></datalist>
+  <datalist id="plEsp"><option value="Citrus sinensis"><option value="Citrus reticulata"><option value="Citrus limonia"><option value="Citrus latifolia"><option value="Citrus aurantium"><option value="Citrus paradisi"><option value="Poncirus trifoliata"></datalist>
+  <p class="err" id="plErr"></p>
+  <div class="foot"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Salvar</button></div>
+</form></dialog>
+<dialog id="dlgPi"><form method="dialog">
+  <h2>Importar plantas</h2>
+  <p class="note">Planilha CSV com as colunas <span class="mono">id, nome, especie, variedade_ou_genotipo, bancada, posicao, data_plantio, responsavel, orientador, status, obs</span>. Bancada: “esquerda” ou “direita” (vazio = esquerda). Bancada: BE/BD também vale. Posição: L1-05 (linha 1, vaso 05) ou vazio para ocupar o próximo vaso livre. Coluna opcional <span class="mono">tratamento</span> (HLB, Controle); se faltar, uso o que estiver escrito em obs. Se o id já existir, a planta é atualizada em vez de duplicada.</p>
+  <label id="piEnvL">Casa de vegetação<select id="piEnv"></select></label>
+  <label>Arquivo .csv<input type="file" id="piFile" accept=".csv,text/csv,text/plain"></label>
+  <label>…ou cole a tabela aqui<textarea id="piTxt" rows="6"></textarea></label>
+  <div id="piSum" class="note"></div>
+  <p class="err" id="piErr"></p>
+  <div class="foot"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button type="button" class="btn pri" id="piGo">Conferir</button></div>
+</form></dialog>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -682,7 +717,8 @@ const TEMPS=[['-80','−80 °C'],['-20','−20 °C'],['4','4 °C']];
 const tempL=t=>(TEMPS.find(x=>x[0]===t)||TEMPS[0])[1];
 const DEFLAB={envs:[
   {id:'e1',nome:'Sala da −80',equip:[{id:'f1',nome:'Freezer −80 °C A',temp:'-80',shelves:2,floors:2,racks:5},{id:'f2',nome:'Freezer −80 °C B',temp:'-80',shelves:5}]},
-  {id:'e2',nome:'Corredor',equip:[{id:'f3',nome:'Freezer −20 °C',temp:'-20',kind:'gav',drawers:5,nx:3,nz:2,stack:3},{id:'f4',nome:'Geladeira 4 °C',temp:'4',kind:'gav',drawers:2,osh:2,nx:3,nz:2,stack:2}]}]};
+  {id:'e2',nome:'Corredor',equip:[{id:'f3',nome:'Freezer −20 °C',temp:'-20',kind:'gav',drawers:5,nx:3,nz:2,stack:3},{id:'f4',nome:'Geladeira 4 °C',temp:'4',kind:'gav',drawers:2,osh:2,nx:3,nz:2,stack:2}]},
+  {id:'estufa4',nome:'Estufa 4',tipo:'estufa',banc:[{id:'bE',nome:'Bancada esquerda'},{id:'bD',nome:'Bancada direita'}]}]};
 const LS='atlas80.v2';
 const LIVE=!!(window.ATLAS_CFG&&ATLAS_CFG.supabaseUrl&&ATLAS_CFG.supabaseKey&&window.supabase);
 const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';
@@ -711,12 +747,15 @@ function demoItems(){return [
   {id:'it3',eq:'f3',d:0,slot:0,cat:'jar',tam:'25 g',nome:'Ampicilina sódica',cor:'#e07b28',obs:'',vol:'25',vu:'g',prep:'2025-02-10',val:'2026-08-01',lote:'BCBX1234'},
   {id:'it4',eq:'f3',d:0,slot:1,cat:'jar',tam:'100 g',nome:'Ampicilina sódica',cor:'#e07b28',obs:'',vol:'100',vu:'g',val:'2026-06-30',reval:'2026-12-28'}].map(cleanI)}
 let lab=null,envI=0,cfg=null,samples=[],mode='local',db=null,readOnly=false;
+let plants=[],selP=null,plMoving=null,plMissing=false;
 const newId=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const rowL=i=>String.fromCharCode(65+i);
 const rackL=r=>String.fromCharCode(65+r);
 const K=(s,r,d,b)=>`${s}-${r}-${d}-${b}`;
 const gav=(q=cfg)=>q.kind==='gav';
+function isGH(i=envI){return !!(lab&&lab.envs[i]&&lab.envs[i].tipo==='estufa')}
+function anyEq(i){const e=lab.envs[i];if(e&&e.equip.length)return e.equip[0];if(cfg&&eqOf(cfg.id))return eqOf(cfg.id);return lab.envs.find(x=>x.equip.length).equip[0]}
 const nR=(q=cfg)=>gav(q)?1:q.racks*q.floors;
 const nD=(q=cfg)=>q.drawers+(gav(q)?q.osh:0);
 const isSh=(d,q=cfg)=>gav(q)&&d>=q.drawers;
@@ -738,7 +777,7 @@ const inside=x=>{const q=eqOf(x.eq);if(!q||x.s>=q.shelves||x.r>=nR(q)||x.d>=nD(q
 
 function demo(){const out=[];for(let i=0;i<40;i++)out.push({id:'pt'+(i+1),eq:'f1',s:0,r:0,d:0,b:0,row:Math.floor(i/9),col:i%9,nome:`Planta teste ${i+1}`,tipo:'Planta',data:'2026-12-09',resp:'',obs:''});return out}
 const int=(v,a,b,d)=>Math.min(b,Math.max(a,parseInt(v)||d));
-function cleanLab(l){const o={envs:[]};for(const e of (l&&Array.isArray(l.envs)?l.envs:[])){const eq=(Array.isArray(e.equip)?e.equip:[]).map(cleanCfg);if(eq.length)o.envs.push({id:String(e.id||newId()),nome:String(e.nome||'Ambiente').slice(0,60),equip:eq})}if(!o.envs.length)return cleanLab(DEFLAB);return o}
+function cleanLab(l){const o={envs:[]};for(const e of (l&&Array.isArray(l.envs)?l.envs:[])){if(e&&e.tipo==='estufa'){o.envs.push({id:String(e.id||newId()),nome:String(e.nome||'Estufa').slice(0,60),tipo:'estufa',equip:[],banc:[0,1].map(i=>cleanBanc((Array.isArray(e.banc)?e.banc:[])[i],i))});continue}const eq=(Array.isArray(e.equip)?e.equip:[]).map(cleanCfg);if(eq.length)o.envs.push({id:String(e.id||newId()),nome:String(e.nome||'Ambiente').slice(0,60),equip:eq})}if(!o.envs.some(e=>e.equip.length))return cleanLab({envs:DEFLAB.envs.filter(e=>e.tipo!=='estufa').concat(o.envs)});return o}
 function cleanCfg(c){
   const o=Object.assign(JSON.parse(JSON.stringify(DEF)),c||{});
   o.kind=o.kind==='gav'?'gav':'rack';
@@ -756,9 +795,19 @@ function cleanCfg(c){
   return o;
 }
 function cleanS(x){const n=v=>Math.max(0,parseInt(v)||0);return {id:String(x.id),eq:String(x.eq||'f1'),s:n(x.s),r:n(x.r),d:n(x.d),b:n(x.b),row:n(x.row),col:n(x.col),nome:String(x.nome||'Sem nome').slice(0,80),tipo:String(x.tipo||'Outro'),data:/^\d{4}-\d\d-\d\d$/.test(x.data||'')?x.data:'',resp:String(x.resp||'').slice(0,60),obs:String(x.obs||'').slice(0,600)}}
-if(LIVE){samples=[];items=[]}else try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){lab=cleanLab(j.lab);samples=(j.samples||[]).map(cleanS);items=(j.items||[]).map(cleanI)}else{samples=demo().map(cleanS);items=demoItems()}}catch(e){samples=demo().map(cleanS);items=demoItems()}
-if(!lab)lab=cleanLab(DEFLAB);cfg=lab.envs[0].equip[0];
-const saveLocal=()=>{if(LIVE)return;try{localStorage.setItem(LS,JSON.stringify({lab,samples,items}))}catch(e){}};
+const PST=[['Viva','#3f9d4a'],['Ativa','#3f9d4a'],['Em experimento','#2f6fdb'],['Doente','#d9a514'],['Morta','#8c5a3c'],['Descartada','#6b7785']];
+const pcol=t=>(PST.find(x=>norm(x[0])===norm(t))||[0,'#1f9e8f'])[1];
+const TRC=[['HLB','#e07b28'],['Controle','#2f6fdb']];
+const tratCol=t=>{const v=norm(t);if(!v)return '';if(/^(ctrl|controle)/.test(v))return '#2f6fdb';if(v.startsWith('hlb'))return '#e07b28';return '#8f7ad1'};
+const pDead=p=>/mort|descart/.test(norm(p.status));
+const pColor=p=>pDead(p)?pcol(p.status):(tratCol(p.trat)||pcol(p.status));
+const posL=(row,col)=>`L${row+1}-${String(col+1).padStart(2,'0')}`;
+function cleanBanc(b,i){b=b||{};return {id:String(b.id||(i?'bD':'bE')),nome:String(b.nome||(i?'Bancada direita':'Bancada esquerda')).slice(0,40),fil:int(b.fil,1,6,2),vas:int(b.vas,1,80,38),inv:!!b.inv}}
+function cleanP(x){const n=v=>Math.max(0,parseInt(v)||0),t=(v,m)=>String(v??'').trim().slice(0,m);return {id:String(x.id),env:t(x.env,40),bk:Math.min(1,n(x.bk)),row:n(x.row),col:n(x.col),codigo:t(x.codigo,60),nome:t(x.nome,80)||'Sem nome',especie:t(x.especie,80),variedade:t(x.variedade,80),data:/^\d{4}-\d\d-\d\d$/.test(x.data||'')?x.data:'',resp:t(x.resp,60),orientador:t(x.orientador,60),status:t(x.status,40),trat:t(x.trat,40),obs:t(x.obs,600)}}
+function demoPlants(){const o=[];for(let i=0;i<73;i++){const row=i<38?0:1,col=i<38?i:i-38,n=(i*37)%120+1;o.push({id:'pl'+(i+1),env:'estufa4',bk:0,row,col,codigo:'EX-'+String(n).padStart(3,'0'),nome:`Exemplo ${n}`,especie:'Citrus sinensis',variedade:'Valência sobre Swingle',data:'',resp:'',orientador:'',status:i===23?'Doente':'Viva',trat:n<=80?'HLB':'Controle',obs:''})}return o}
+if(LIVE){samples=[];items=[]}else try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){lab=cleanLab(j.lab);samples=(j.samples||[]).map(cleanS);items=(j.items||[]).map(cleanI);plants=(j.plants||(lab.envs.some(e=>e.id==='estufa4')?demoPlants():[])).map(cleanP)}else{samples=demo().map(cleanS);items=demoItems();plants=demoPlants().map(cleanP)}}catch(e){samples=demo().map(cleanS);items=demoItems();plants=demoPlants().map(cleanP)}
+if(!lab)lab=cleanLab(DEFLAB);cfg=anyEq(0);
+const saveLocal=()=>{if(LIVE)return;try{localStorage.setItem(LS,JSON.stringify({lab,samples,items,plants}))}catch(e){}};
 
 let C={};
 function recount(){C={};for(const x of samples){if(!inside(x))continue;for(const k of ['s'+x.s,`r${x.s}-${x.r}`,`d${x.s}-${x.r}-${x.d}`,'b'+K(x.s,x.r,x.d,x.b)])C[x.eq+'|'+k]=(C[x.eq+'|'+k]||0)+1}}
@@ -787,6 +836,10 @@ async function putI(x){x=cleanI(x);const i=items.findIndex(y=>y.id===x.id);if(i>
   if(mode==='db'){try{await db.collection('items').doc(x.id).set(x)}catch(e){failW(e)}}else saveLocal()}
 async function delI(id){items=items.filter(x=>x.id!==id);if(selItem===id)selItem=null;changed();
   if(mode==='db'){try{await db.collection('items').doc(id).delete()}catch(e){failW(e)}}else saveLocal()}
+async function putP(x,quiet){x=cleanP(x);const i=plants.findIndex(y=>y.id===x.id);if(i>=0)plants[i]=x;else plants.push(x);if(!quiet)changed();
+  if(mode==='db'){try{await db.collection('plants').doc(x.id).set(x)}catch(e){failW(e);return false}}else saveLocal();return true}
+async function delP(id){plants=plants.filter(x=>x.id!==id);if(selP===id)selP=null;changed();
+  if(mode==='db'){try{await db.collection('plants').doc(id).delete()}catch(e){failW(e)}}else saveLocal()}
 let cBusy=false,cAgain=false;
 async function putC(){if(mode!=='db'){saveLocal();return}if(cBusy){cAgain=true;return}cBusy=true;try{await db.doc('meta/config').set({envs:lab.envs})}catch(e){failW(e)}cBusy=false;if(cAgain){cAgain=false;putC()}}
 function failW(e){if(e&&(e.code==='42501'||/row-level security/i.test(e.message||''))){toast('Sem permissão para salvar. Seu acesso pode ter sido retirado; entre de novo.');return}if(e&&/JWT|token/i.test(e.message||'')){toast('Sua sessão expirou. Recarregue a página e entre de novo.');return}if(e&&e.code==='invalid_argument'){readOnly=true;toast('Você só tem acesso de leitura a estes dados.')}else if(e&&e.code==='quota_exceeded')toast('Limite de armazenamento atingido.');else toast('Não consegui salvar agora. Tente de novo.')}
@@ -949,6 +1002,7 @@ function buildFreezer(q){
 function buildRoom(){
   while(room.children.length)room.remove(room.children[0]);
   const env=lab.envs[envI];FR=[];
+  if(env.tipo==='estufa'){curBoxes=[];builtFor='';tubes=null;ghBuild();return}
   let maxX=-1e9;for(const q of env.equip)if(q.pos)maxX=Math.max(maxX,q.pos.x+dims(q).W/2);
   let x=maxX>-1e9?maxX+1.4:0;
   for(const q of env.equip){const f=buildFreezer(q);
@@ -966,6 +1020,7 @@ const rackOf=(s,r)=>racks.find(g=>g.userData.s===s&&g.userData.r===r);
 
 let builtFor='';
 function buildBoxes(force){
+  if(isGH()){curBoxes=[];builtFor='';return}
   const want=st.lv>=3?`${cfg.id}-${st.s}-${st.r}`:'';
   if(want===builtFor&&!force)return;
   for(const b of curBoxes){b.parent&&b.parent.remove(b);anim.delete(b);b.userData.lid&&anim.delete(b.userData.lid)}
@@ -1049,6 +1104,7 @@ function setT(o,k,v){let a=anim.get(o);if(!a){a={};anim.set(o,a)}a[k]=v}
 function snap(o){const a=anim.get(o);if(!a)return;if('ry'in a)o.rotation.y=a.ry;if('rx'in a)o.rotation.x=a.rx;if('pz'in a)o.position.z=a.pz;if('py'in a)o.position.y=a.py}
 let st={lv:-1,s:0,r:0,d:0,b:0},sel=null,multi=new Set(),selMode=false,moving=null,arrange=false,selEq=null,drag=null;
 function applyState(instant){
+  if(isGH()){ghApply(instant);return}
   for(const f of FR)if(f!==F){setT(f.door,'ry',0);f.inner.forEach(g=>setT(g,'ry',0));f.racks.forEach(g=>{setT(g,'pz',g.userData.z0);g.userData.drawers.forEach(d=>setT(d,'pz',0))})}
   setT(door,'ry',st.lv>=1?-1.95:0);
   inner.forEach((g,i)=>setT(g,'ry',st.lv>=2&&st.s===i?-1.62:0));
@@ -1062,7 +1118,8 @@ function applyState(instant){
 let fly=0;const gP=ok3d?new THREE.Vector3():null,gT=ok3d?new THREE.Vector3():null;
 function camGoal(){
   const v=(x,y,z)=>new THREE.Vector3(x,y,z);let p,t;
-  if(st.lv===-1){
+  if(isGH()){[p,t]=ghCam()}
+  else if(st.lv===-1){
     t=v(RB.cx,RB.H*.4,RB.cz);
     p=arrange?v(RB.cx,RB.H+RB.S*1.2,RB.cz+RB.S*.55):v(RB.cx+RB.S*.08,RB.H*.6+RB.S*.12,RB.maxZ+Math.max(RB.S*1.15,RB.H*1.9));
   }else{
@@ -1082,9 +1139,9 @@ function camGoal(){
 }
 
 function go(ns,keepSel){
-  ns=Object.assign({},ns);let base={s:st.s,r:st.r,d:st.d,b:st.b};
+  ns=Object.assign({},ns);let base={s:st.s,r:st.r,d:st.d,b:st.b,bk:st.bk||0};
   if(ns.eq&&ns.eq!==cfg.id){if(ok3d)setActive(ns.eq);else cfg=eqOf(ns.eq)||cfg;base={s:0,r:0,d:0,b:0}}
-  delete ns.eq;st=Object.assign(base,ns);if(!keepSel){sel=null;multi.clear();selItem=null}
+  delete ns.eq;st=Object.assign(base,ns);if(!keepSel){sel=null;multi.clear();selItem=null;selP=null}
   if(st.lv!==-1&&arrange)endArrange(false);
   if(ok3d){applyState();camGoal()}
   render();
@@ -1092,6 +1149,7 @@ function go(ns,keepSel){
 window.__go=o=>go(o);
 function back(){
   if(st.lv<0)return;
+  if(isGH()){go({lv:-1});return}
   let lv=st.lv-1;if(gav()&&(lv===3||lv===2))lv=1;else if(lv===2&&!gav())lv=1;
   if(st.lv===2)lv=1;
   go({lv});
@@ -1123,7 +1181,7 @@ function pickAt(e){
 }
 function floorAt(e){setRay(e);const v=new THREE.Vector3();return ray.ray.intersectPlane(fplane,v)?v:null}
 function tipFor(p){
-  if(!p)return '';
+  if(!p)return '';if(p.gh)return ghTip(p);
   switch(p.k){
     case 'eq':{const q=eqOf(p.id);if(!q)return '';return arrange?`${q.nome} · arraste para mover`:`${q.nome} · ${tempL(q.temp)} · ${nEq(q.id)} amostras`}
     case 'door':return st.lv===0?'Abrir a porta':'Fechar a porta';
@@ -1139,6 +1197,7 @@ function tipFor(p){
 }
 function doHover(e){if(drag)return;const p=pickAt(e),t=$('#tip'),txt=tipFor(p);canvas.style.cursor=p?(arrange?'move':'pointer'):'grab';if(!txt){t.hidden=true;return}t.textContent=txt;t.hidden=false;t.style.left=Math.min(innerWidth-270,e.clientX+14)+'px';t.style.top=(e.clientY+16)+'px'}
 function onPick(p,ev){
+  if(isGH()){ghPick(p,ev);return}
   if(!p){if(st.lv===0)go({lv:-1});return}
   if(p.k==='eq')go({lv:0,eq:p.id});
   else if(p.k==='door')go({lv:st.lv===0?1:0});
@@ -1165,11 +1224,13 @@ function endArrange(save){arrange=false;gridH&&(gridH.visible=false);if(save){fo
 function rotateSel(){const f=FR.find(f=>f.eq.id===selEq);if(!f)return;f.g.rotation.y=(Math.round(f.g.rotation.y*2/Math.PI)+1)*Math.PI/2}
 
 /* ---------- panel ---------- */
+const envSmall=e=>e.tipo==='estufa'?`casa de vegetação · ${plants.filter(p=>p.env===e.id).length} plantas`:`${e.equip.length} equip. · ${e.equip.reduce((a,q)=>a+nEq(q.id),0)} amostras`;
 const bar=(a,b)=>`<span class="bar"><i style="width:${b?Math.round(a/b*100):0}%"></i></span>`;
 const nameBox=(v,lab)=>`<p class="lbl">${lab}</p><div class="name-edit"><input id="nmIn" maxlength="40" value="${esc(v)}" aria-label="${lab}"><button class="btn sm" data-act="rename">Salvar</button></div>`;
 function render(){
   const es=$('#envSel');es.innerHTML=lab.envs.map((e,i)=>`<option value="${i}">${esc(e.nome)}</option>`).join('');es.value=envI;
   $('#bBack').hidden=st.lv<0;
+  if(isGH()){ghRender();return}
   const cr=[[lab.envs[envI].nome,-1]];if(st.lv>=0)cr.push([cfg.nome,st.lv>=1?1:0]);
   if(!gav()){if(st.lv>=2)cr.push([shelfN(st.s),2]);if(st.lv>=3)cr.push([rackN(st.s,st.r),3])}
   if(st.lv>=4)cr.push([drawerN(st.s,st.r,st.d),4]);if(st.lv>=5)cr.push([boxN(st.s,st.r,st.d,st.b),5]);
@@ -1185,7 +1246,7 @@ function render(){
     }else{
       h+=`<div class="ttl"><h2>${esc(env.nome)}</h2>${HB({all:true,title:'Atividade recente'})}</div><p class="sub">${env.equip.length} equipamento(s)</p><div class="list">`+env.equip.map(q=>`<button class="row" data-go='{"lv":0,"eq":"${esc(q.id)}"}'><span>${esc(q.nome)}</span><small>${tempL(q.temp)} · ${nEq(q.id)} amostras${nItems(q.id)?` · ${nItems(q.id)} reagentes`:''}</small></button>`).join('')+'</div>';
       h+=`<div class="btns" style="margin-bottom:16px"><button class="btn sm pri" data-act="newEq">Novo equipamento</button><button class="btn sm" data-act="arrange">Organizar sala</button><button class="btn sm" data-act="editEnv">Renomear ambiente</button></div>`;
-      h+=`<p class="lbl">Ambientes</p><div class="list">`+lab.envs.map((e,i)=>`<button class="row" data-env="${i}" ${i===envI?'style="border-color:var(--acc)"':''}><span>${esc(e.nome)}</span><small>${e.equip.length} equip. · ${e.equip.reduce((a,q)=>a+nEq(q.id),0)} amostras</small></button>`).join('')+`</div><div class="btns"><button class="btn sm" data-act="newEnv">Novo ambiente</button></div>`;
+      h+=`<p class="lbl">Ambientes</p><div class="list">`+lab.envs.map((e,i)=>`<button class="row" data-env="${i}" ${i===envI?'style="border-color:var(--acc)"':''}><span>${esc(e.nome)}</span><small>${envSmall(e)}</small></button>`).join('')+`</div><div class="btns"><button class="btn sm" data-act="newEnv">Novo ambiente</button></div>`;
     }
   }else if(st.lv<=1){
     const total=samples.filter(x=>x.eq===cfg.id&&inside(x)).length;
@@ -1237,6 +1298,7 @@ function render(){
 let delArm=0;
 function rename(){
   if(ro())return;const v=$('#nmIn').value.trim().slice(0,40);let k,def;
+  if(isGH()){ghRename(v);return}
   if(st.lv<=1){if(!v)return;cfg.nome=v.slice(0,60);putC();rebuild3d();toast('Nome salvo.');return}
   if(st.lv===2){k='S'+st.s;def=`Prateleira ${st.s+1}`}else if(st.lv===3){k=`R${st.s}-${st.r}`;def=`Rack ${rackL(st.r)}`}else if(st.lv===4){k=`D${st.s}-${st.r}-${st.d}`;def=`Gaveta ${st.d+1}`}else{k=K(st.s,st.r,st.d,st.b);def=`Caixa ${st.b+1}`}
   if(v&&v!==def)cfg.names[k]=v;else delete cfg.names[k];if(st.lv===5&&gav())cfg.made[k]=1;putC();rebuild3d();toast('Nome salvo.');
@@ -1249,6 +1311,7 @@ function setGrid(rows,cols){
 }
 $('#panel').addEventListener('click',e=>{
   const hb=e.target.closest('[data-hist]');if(hb){if(window.atlasHist)atlasHist(JSON.parse(hb.dataset.hist));return}
+  if(isGH()&&ghClick(e))return;
   const g=e.target.closest('[data-go]');if(g){go(JSON.parse(g.dataset.go));return}
   const ev=e.target.closest('[data-env]');if(ev){switchEnv(+ev.dataset.env);return}
   const it_=e.target.closest('[data-item]');if(it_){selItem=selItem===it_.dataset.item?null:it_.dataset.item;if(ok3d){buildBoxes(true);applyState(true)}render();return}
@@ -1289,7 +1352,7 @@ function setColor(c){if(ro())return;const k=st.lv===3?`R${st.s}-${st.r}`:K(st.s,
 function rebuild3d(){recount();if(ok3d){buildRoom();applyState(true)}render()}
 $('#crumbs').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&+b.dataset.lv!==st.lv)go({lv:+b.dataset.lv})});
 $('#bBack').onclick=back;
-$('#moveCancel').onclick=()=>{moving=null;render()};
+$('#moveCancel').onclick=()=>{moving=null;plMoving=null;render()};
 async function moveTo(pos){
   const ids=moving||[];moving=null;const list=ids.map(id=>samples.find(y=>y.id===id)).filter(Boolean).sort((a,b)=>a.eq.localeCompare(b.eq)||a.s-b.s||a.r-b.r||a.d-b.d||a.b-b.b||a.row-b.row||a.col-b.col);
   if(!list.length){render();return}
@@ -1390,23 +1453,24 @@ $('#fcDel').onclick=()=>{
   arr.splice(arr.indexOf(cfg),1);cfg=arr[0];$('#dlgC').close();putC();rebuild({lv:-1});toast('Equipamento removido.');
 };
 const fE=$('#fE');let envMode='edit';
-function openEnv(m){if(ro())return;envMode=m;fE.nome.value=m==='new'?'':lab.envs[envI].nome;$('#feTitle').textContent=m==='new'?'Novo ambiente':'Renomear ambiente';$('#feDel').hidden=m==='new';$('#feErr').textContent='';$('#dlgE').showModal()}
+function openEnv(m){if(ro())return;envMode=m;fE.nome.value=m==='new'?'':lab.envs[envI].nome;$('#feTitle').textContent=m==='new'?'Novo ambiente':'Renomear ambiente';$('#feTipoL').hidden=m!=='new';fE.tipo.value='sala';$('#feDel').hidden=m==='new';$('#feErr').textContent='';$('#dlgE').showModal()}
 fE.addEventListener('submit',e=>{
   if(e.submitter&&e.submitter.value==='cancel')return;e.preventDefault();
   const nome=fE.nome.value.trim().slice(0,60);if(!nome){$('#feErr').textContent='Dê um nome ao ambiente.';return}
-  if(envMode==='new'){lab.envs.push({id:newId(),nome,equip:[cleanCfg({id:newId(),nome:'Freezer −80 °C'})]});envI=lab.envs.length-1;cfg=lab.envs[envI].equip[0]}
+  if(envMode==='new'){if(fE.tipo.value==='estufa')lab.envs.push({id:newId(),nome,tipo:'estufa',equip:[],banc:[cleanBanc(null,0),cleanBanc(null,1)]});else lab.envs.push({id:newId(),nome,equip:[cleanCfg({id:newId(),nome:'Freezer −80 °C'})]});envI=lab.envs.length-1;cfg=anyEq(envI)}
   else lab.envs[envI].nome=nome;
   $('#dlgE').close();putC();rebuild({lv:-1});
 });
 $('#feDel').onclick=()=>{
-  const env=lab.envs[envI],c=samples.filter(x=>env.equip.some(q=>q.id===x.eq)).length;
+  const env=lab.envs[envI],c=samples.filter(x=>env.equip.some(q=>q.id===x.eq)).length+plants.filter(p=>p.env===env.id).length;
   if(lab.envs.length<2){$('#feErr').textContent='É preciso ter pelo menos um ambiente.';return}
-  if(c){$('#feErr').textContent=`Há ${c} amostra(s) neste ambiente. Mova ou remova antes.`;return}
-  lab.envs.splice(envI,1);envI=0;cfg=lab.envs[0].equip[0];$('#dlgE').close();putC();rebuild({lv:-1});
+  if(c){$('#feErr').textContent=`Há ${c} ${env.tipo==='estufa'?'planta(s)':'amostra(s)'} neste ambiente. Mova ou remova antes.`;return}
+  if(!lab.envs.some(e=>e!==env&&e.equip.length)){$('#feErr').textContent='É preciso ter pelo menos um ambiente com equipamentos.';return}
+  lab.envs.splice(envI,1);envI=0;cfg=anyEq(0);$('#dlgE').close();putC();rebuild({lv:-1});
 };
-function switchEnv(i){if(i===envI&&st.lv===-1)return;if(arrange)endArrange(false);envI=i;cfg=lab.envs[i].equip[0];if(ok3d)buildRoom();go({lv:-1})}
+function switchEnv(i){if(i===envI&&st.lv===-1)return;if(arrange)endArrange(false);envI=i;cfg=anyEq(i);plMoving=null;if(ok3d)buildRoom();go({lv:-1})}
 $('#envSel').addEventListener('change',e=>switchEnv(+e.target.value));
-function rebuild(ns){recount();if(envI>=lab.envs.length)envI=0;if(!lab.envs[envI].equip.includes(cfg))cfg=lab.envs[envI].equip[0];
+function rebuild(ns){recount();if(envI>=lab.envs.length)envI=0;if(!lab.envs[envI].equip.includes(cfg))cfg=anyEq(envI);
   ns=Object.assign({lv:-1},ns);if(ns.eq){cfg=eqOf(ns.eq)||cfg;delete ns.eq}
   if(ok3d){buildRoom();setActive(cfg.id)}st=Object.assign({s:0,r:0,d:0,b:0},ns);if(ok3d){applyState(true);camGoal()}render()}
 
@@ -1416,14 +1480,15 @@ function toCSV(){return ['ambiente,equipamento,nome,tipo,data,responsavel,obs,pr
 async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){$('#imp').value=t;$('#imp').select();toast('Não deu para copiar direto: o texto está na caixa, copie com Ctrl+C.')}}
 $('#bData').onclick=()=>{$('#syncNote').textContent=syncTxt();$('#fdErr').textContent='';$('#dlgD').showModal()};
 $('#cpCsv').onclick=()=>copy(toCSV(),'Tabela copiada. Cole no Excel ou Google Sheets.');
-$('#cpJson').onclick=()=>copy(JSON.stringify({lab,samples,items}),'Backup copiado.');
+$('#cpJson').onclick=()=>copy(JSON.stringify({lab,samples,items,plants}),'Backup copiado.');
 function parseCSV(t){const rows=[];let r=[],v='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){v+='"';i++}else if(ch==='"')q=false;else v+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'||ch==='\t'){r.push(v);v=''}else if(ch==='\n'){r.push(v);rows.push(r);r=[];v=''}else if(ch!=='\r')v+=ch}if(v||r.length){r.push(v);rows.push(r)}return rows}
 const idxByName=(n_,cnt,lab)=>{const t=norm(n_);for(let i=0;i<cnt;i++)if(norm(lab(i))===t)return i;const m=parseInt(String(n_).replace(/\D/g,''));if(m)return m-1;if(/^[a-z]$/i.test(n_.trim()))return n_.trim().toUpperCase().charCodeAt(0)-65;return 0};
 $('#doImp').onclick=async()=>{
   if(ro())return;const t=$('#imp').value.trim();if(!t){$('#fdErr').textContent='Cole um backup ou uma tabela primeiro.';return}
+  if(t[0]!=='{'&&/bancada/i.test(t.split('\n')[0])){$('#dlgD').close();ghImportOpen(t);return}
   let list=[],impItems=[];
   try{
-    if(t[0]==='{'){const j=JSON.parse(t);impItems=(j.items||[]).map(cleanI);if(j.lab){lab=cleanLab(j.lab);envI=0;cfg=lab.envs[0].equip[0];await putC()}list=(j.samples||[]).map(x=>cleanS(Object.assign({},x,{id:x.id||newId()})))}
+    if(t[0]==='{'){const j=JSON.parse(t);impItems=(j.items||[]).map(cleanI);if(j.lab){lab=cleanLab(j.lab);envI=0;cfg=anyEq(0);await putC()}if(Array.isArray(j.plants))for(const p of j.plants)await putP(Object.assign({},p,{id:p.id||newId()}),true);list=(j.samples||[]).map(x=>cleanS(Object.assign({},x,{id:x.id||newId()})))}
     else{const rows=parseCSV(t),hd=rows.shift().map(norm),ix=k=>hd.indexOf(k);
       list=rows.filter(r=>r.some(c=>c.trim())).map(r=>{const g=k=>(r[ix(k)]||'').trim(),pos=g('posicao').toUpperCase(),dt=g('data'),m=dt.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
         const qn=norm(g('equipamento'));let q=cfg;for(const e of lab.envs)for(const z of e.equip)if(qn&&norm(z.nome)===qn)q=z;
@@ -1441,17 +1506,17 @@ const q=$('#q'),res=$('#results');let hits=[];
 q.addEventListener('input',()=>{
   const v=norm(q.value.trim());if(!v){res.hidden=true;return}
   const ipath=i=>{const q=eqOf(i.eq);return q?`${q.nome} › ${drawerN(i.s,i.r,i.d,q)} › pilha ${i.slot+1}`:'?'};
-  hits=samples.filter(x=>norm([x.nome,x.tipo,x.resp,x.obs,posN(x),pathT(x)].join(' ')).includes(v)).concat(items.filter(i=>norm([i.nome,i.tam,i.obs,catL(i.cat)].join(' ')).includes(v)).map(i=>Object.assign({isItem:true},i))).slice(0,40);
-  res.innerHTML=hits.length?hits.map((x,i)=>x.isItem?`<button data-i="${i}" class="${i?'':'on'}"><span class="dot" style="background:${x.cor}"></span>${esc(x.nome)} <span class="mono">${esc(x.tam)}</span><small>${catL(x.cat)} · ${esc(ipath(x))}</small></button>`:`<button data-i="${i}" class="${i?'':'on'}"><span class="dot" style="background:${tcol(x.tipo)}"></span>${esc(x.nome)} <span class="mono">${posN(x)}</span><small>${esc(pathT(x))}${x.data?' · '+fmtD(x.data):''}</small></button>`).join(''):'<p class="note" style="padding:8px">Nenhuma amostra encontrada.</p>';
+  hits=samples.filter(x=>norm([x.nome,x.tipo,x.resp,x.obs,posN(x),pathT(x)].join(' ')).includes(v)).concat(plants.filter(p=>norm([p.nome,p.codigo,p.especie,p.variedade,p.resp,p.orientador,p.status,p.trat,p.obs,ghPos(p),ghPath(p)].join(' ')).includes(v)).map(p=>Object.assign({isPlant:true},p))).concat(items.filter(i=>norm([i.nome,i.tam,i.obs,catL(i.cat)].join(' ')).includes(v)).map(i=>Object.assign({isItem:true},i))).slice(0,40);
+  res.innerHTML=hits.length?hits.map((x,i)=>x.isPlant?`<button data-i="${i}" class="${i?'':'on'}"><span class="dot" style="background:${pColor(x)}"></span>${esc(x.nome)} <span class="mono">${ghPos(x)}</span><small>${esc(ghPath(x))}${x.variedade?' · '+esc(x.variedade):''}</small></button>`:x.isItem?`<button data-i="${i}" class="${i?'':'on'}"><span class="dot" style="background:${x.cor}"></span>${esc(x.nome)} <span class="mono">${esc(x.tam)}</span><small>${catL(x.cat)} · ${esc(ipath(x))}</small></button>`:`<button data-i="${i}" class="${i?'':'on'}"><span class="dot" style="background:${tcol(x.tipo)}"></span>${esc(x.nome)} <span class="mono">${posN(x)}</span><small>${esc(pathT(x))}${x.data?' · '+fmtD(x.data):''}</small></button>`).join(''):'<p class="note" style="padding:8px">Nenhuma amostra encontrada.</p>';
   res.hidden=false;
 });
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]){showHit(hits[0]);res.hidden=true;q.blur()}if(e.key==='Escape'){q.value='';res.hidden=true}});
 res.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){showHit(hits[+b.dataset.i]);res.hidden=true}});
-function showHit(h){if(!h.isItem)return showS(h.id);const ei=envOf(h.eq);if(ei<0)return;if(ei!==envI){envI=ei;cfg=eqOf(h.eq);if(ok3d)buildRoom()}go({lv:4,eq:h.eq,s:h.s,r:h.r,d:h.d});selItem=h.id;if(ok3d){buildBoxes(true);applyState(true)}render()}
+function showHit(h){if(h.isPlant)return ghShow(h.id);if(!h.isItem)return showS(h.id);const ei=envOf(h.eq);if(ei<0)return;if(ei!==envI){envI=ei;cfg=eqOf(h.eq);if(ok3d)buildRoom()}go({lv:4,eq:h.eq,s:h.s,r:h.r,d:h.d});selItem=h.id;if(ok3d){buildBoxes(true);applyState(true)}render()}
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true});
 addEventListener('keydown',e=>{if(e.key!=='Escape'||document.querySelector('dialog[open]')||e.target===q||e.target.id==='nmIn')return;if(moving){moving=null;render()}else if(multi.size||selMode){multi.clear();selMode=false;if(ok3d)buildTubes();render()}else if(arrange){endArrange(false);if(ok3d){buildRoom();applyState(true);camGoal()}render()}else back()});
 
-function changed(){for(const id of [...multi])if(!samples.some(x=>x.id===id))multi.delete(id);recount();if(ok3d){buildBoxes(true);applyState(true);refreshIndex()}render()}
+function changed(){for(const id of [...multi])if(!samples.some(x=>x.id===id))multi.delete(id);if(selP&&!plants.some(p=>p.id===selP))selP=null;recount();if(ok3d){if(isGH())ghBuild(true);else{buildBoxes(true);applyState(true);refreshIndex()}}render()}
 
 /* ---------- start ---------- */
 function start(){
@@ -1498,9 +1563,10 @@ async function connect(){
   live('config',rows=>{const r=rows.get('1');
     if(!r||!r.data||!r.data.envs){if(!gotCfg){gotCfg=true;mode='db';putC()}return}
     gotCfg=true;const nl=cleanLab(r.data);
-    if(JSON.stringify(nl)!==JSON.stringify(lab)){if(arrange||drag)return;const id=cfg.id,keep=st.lv;lab=nl;cfg=eqOf(id)||lab.envs[0].equip[0];envI=Math.max(0,envOf(cfg.id));rebuild({lv:keep>=0&&eqOf(id)?Math.min(keep,1):-1})}
+    if(JSON.stringify(nl)!==JSON.stringify(lab)){if(arrange||drag)return;const id=cfg.id,keep=st.lv,gh=isGH()?lab.envs[envI].id:null;lab=nl;cfg=eqOf(id)||anyEq(0);const gi=gh?lab.envs.findIndex(e=>e.id===gh):-1;if(gi>=0){envI=gi;rebuild({lv:keep,bk:st.bk||0});return}envI=Math.max(0,envOf(cfg.id));rebuild({lv:keep>=0&&eqOf(id)?Math.min(keep,1):-1})}
   },failW);
   live('items',rows=>{items=docs(rows).map(x=>cleanI(Object.assign({},x.data,{id:x.id})));if(selItem&&!items.some(i=>i.id===selItem))selItem=null;changed()},failW);
+  live('plants',rows=>{plMissing=false;plants=docs(rows).map(x=>cleanP(Object.assign({},x.data,{id:x.id})));changed()},e=>{if(e&&(e.code==='42P01'||e.code==='PGRST205'||/does not exist|could not find the table/i.test(e.message||''))){plMissing=true;plants=[];render()}else failW(e)});
   live('samples',rows=>{mode='db';samples=docs(rows).map(x=>cleanS(Object.assign({},x.data,{id:x.id})));if(sel&&!samples.some(x=>x.id===sel))sel=null;changed()},failW);
 }
 
@@ -1852,6 +1918,246 @@ scEl('scClose').onclick=()=>{if(SC.added.length)scFinish();else scD.close()};
 scD.addEventListener('close',()=>{scStop();SC.busy=false});
 scD.addEventListener('cancel',e=>{if(SC.step!=='pick'&&SC.step!=='where'){e.preventDefault();scShowWhere()}});
 $('#bScan').onclick=()=>{const p=st.lv>=0?{q:cfg,s:st.s,r:st.r,d:st.d,b:st.b}:null;openScan(st.lv===5?'s':null,st.lv>=4?p:st.lv>=0?{q:cfg}:null)};
+/* ---------- Casa de vegetação: bancadas de concreto com vasos (cada vaso guarda uma planta) ----------
+   Bancada 0 = esquerda e 1 = direita, olhando da entrada. Linha L1 fica junto ao corredor; vaso 01 fica na ponta da entrada (ou no fundo, se inv). */
+const GP=1,GWALK=4.2,GEDGE=.3,GBT=2.0;
+const ORI=(window.ATLAS_CFG&&Array.isArray(ATLAS_CFG.orientadores)&&ATLAS_CFG.orientadores.length)?ATLAS_CFG.orientadores:['Alessandra','Helvécio','Takita','Valdenice','Raquel','Mariângela','Simone','Rodrigo Latado','Luciane'];
+const ghEnv=()=>lab.envs[envI];
+function ghPos(p){return posL(p.row,p.col)}
+function ghPath(p){const e=lab.envs.find(x=>x.id===p.env);return e&&e.banc?`${e.nome} › ${e.banc[p.bk].nome}`:'?'}
+function ghIn(p){const e=lab.envs.find(x=>x.id===p.env);if(!e||e.tipo!=='estufa')return false;const b=e.banc[p.bk];return p.row<b.fil&&p.col<b.vas}
+const ghAt=(bk,row,col,e=ghEnv())=>plants.find(p=>p.env===e.id&&p.bk===bk&&p.row===row&&p.col===col);
+const ghOn=(bk,e=ghEnv())=>plants.filter(p=>p.env===e.id&&p.bk===bk&&ghIn(p));
+const ghR=(s,k)=>{let h=2166136261;s=s+'|'+k;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return ((h>>>0)%10007)/10007};
+function ghLay(e=ghEnv()){const b=e.banc,bw=b.map(x=>x.fil*GP+2*GEDGE),len=b.map(x=>x.vas*GP+2*GEDGE),Lm=Math.max(...len),zF=Lm/2;
+  return {bw,len,Lm,zF,xb:[-(GWALK/2+bw[0]/2),GWALK/2+bw[1]/2],wl:-(GWALK/2+bw[0]+.8),wr:GWALK/2+bw[1]+.8,zIn:zF+3.4,zBack:zF-Lm-3.6,H:9.6}}
+function ghPotXZ(bk,row,col,l,e=ghEnv()){const sd=bk?1:-1,b=e.banc[bk],c=b.inv?b.vas-1-col:col;return [sd*(GWALK/2+GEDGE+(row+.5)*GP),l.zF-GEDGE-(c+.5)*GP]}
+
+let GH=null,GG=null;
+function ghCanvas(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
+function ghGeo(){if(GG)return GG;
+  const pot=new THREE.CylinderGeometry(.4,.31,.85,4,1,true);pot.rotateY(Math.PI/4);pot.translate(0,.425,0);
+  const potB=new THREE.PlaneGeometry(.44,.44);potB.rotateX(-Math.PI/2);potB.translate(0,.02,0);
+  const soil=new THREE.PlaneGeometry(.54,.54);soil.rotateX(-Math.PI/2);soil.translate(0,.76,0);
+  const trunk=new THREE.CylinderGeometry(.035,.06,1,6);trunk.translate(0,.5,0);
+  const graft=new THREE.CylinderGeometry(.085,.085,.16,8),leaf=new THREE.IcosahedronGeometry(1,1),fruit=new THREE.SphereGeometry(.11,10,8),tag=new THREE.BoxGeometry(.13,.24,.012);
+  const mark=new THREE.ConeGeometry(.22,.5,4);mark.rotateX(Math.PI);
+  const ring=new THREE.PlaneGeometry(.96,.96);ring.rotateX(-Math.PI/2);
+  const wall=ghCanvas(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=4){g.fillStyle=y%16?'rgba(120,130,120,.10)':'rgba(120,130,120,.22)';g.fillRect(0,y,w,1)}g.fillStyle='rgba(90,120,80,.10)';g.fillRect(0,h*.78,w,h*.22)});
+  const net=ghCanvas(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(40,44,42,.95)';g.lineWidth=2;for(let i=0;i<=w;i+=8){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}});
+  const mat=ghCanvas(256,256,(g,w,h)=>{g.fillStyle='#2e322e';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.08)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}for(let x=0;x<w;x+=64){g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,0,2,h)}});
+  const fan=ghCanvas(256,256,(g,w,h)=>{g.fillStyle='#d9dcd6';g.fillRect(0,0,w,h);g.fillStyle='#3a3f3b';g.beginPath();g.arc(w/2,h/2,w*.45,0,7);g.fill();g.fillStyle='#8f9690';
+    for(let i=0;i<6;i++){g.save();g.translate(w/2,h/2);g.rotate(i*Math.PI/3);g.beginPath();g.ellipse(w*.2,0,w*.2,w*.07,.35,0,7);g.fill();g.restore()}
+    g.fillStyle='#6c726d';g.beginPath();g.arc(w/2,h/2,w*.06,0,7);g.fill();g.strokeStyle='rgba(30,30,30,.55)';g.lineWidth=1.5;for(let i=6;i<w;i+=12){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}});
+  return GG={graft,pot,potB,soil,trunk,leaf,fruit,tag,mark,ring,wall,net,mat,fan};
+}
+const ghTM=new Map(),ghBM={};
+function ghTexM(k,rx,ry,mk){const key=[k,rx.toFixed(2),ry.toFixed(2)].join('|');if(ghTM.has(key))return ghTM.get(key);const t=ghGeo()[k].clone();t.needsUpdate=true;t.repeat.set(rx,ry);const m=mk(t);ghTM.set(key,m);return m}
+const ghBasic=c=>ghBM[c]||(ghBM[c]=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:c==='#f39a1e'?.95:.6}));
+const deco=o=>{o.traverse(m=>{if(m.isMesh)m.raycast=()=>{}});return o};
+function ghM(k,o){return M('gh-'+k,o)}
+function ghMesh(geo,mat,x=0,y=0,z=0,par,shadow){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(shadow!==false){m.castShadow=!!shadow;m.receiveShadow=true}if(par)par.add(m);return m}
+
+function ghPlant(p,par){
+  const G=ghGeo(),r=k=>ghR(p.id,k),st_=norm(p.status),dead=pDead(p),sick=/doente/.test(st_);
+  ghMesh(G.soil,ghM('soil',{color:'#3a2a1e',roughness:1}),0,0,0,par);
+  const h=dead?1.6+r(1)*.8:3+r(1)*2,tr=ghMesh(G.trunk,ghM('trunk',{color:'#757246',roughness:.9}),0,.76,0,par,true);tr.scale.set(1,h,1);
+  ghMesh(G.graft,ghM('graft',{color:'#8a845a',roughness:.9}),0,1.15,0,par);
+  const LC=dead?['#7a6248']:sick?['#9a9b3c','#8e9a3a']:['#2d5f2a','#386f31','#2a5526','#44803a'],nb=dead?2:5+Math.floor(r(2)*4);
+  for(let i=0;i<nb;i++){const s=(dead?.22:.3)+r('s'+i)*(dead?.15:.26),a=r('a'+i)*6.28,d=.1+r('d'+i)*.4,
+    m=ghMesh(G.leaf,ghM('leaf'+LC[i%LC.length],{color:LC[i%LC.length],roughness:.8,flatShading:true}),Math.cos(a)*d,.76+h-.1-(i/nb)*1.9-r('y'+i)*.3,Math.sin(a)*d,par,true);m.scale.set(s,s*.8,s)}
+  if(!dead&&!sick&&r(5)>.72)for(let i=0;i<2;i++)ghMesh(G.fruit,ghM('fruit',{color:'#7fa83a',roughness:.5}),(i?.28:-.22),.76+h-.85-i*.25,.3,par);
+  const tc=tratCol(p.trat)||'#f5f3ea';ghMesh(G.tag,ghM('tag'+tc,{color:tc,roughness:.6}),0,.92,.3,par).rotation.x=-.25;
+}
+function ghBuild(){
+  if(!ok3d||!isGH())return;
+  if(GH){GH.g.parent&&GH.g.parent.remove(GH.g);const keep=new Set(Object.values(GG||{}));GH.g.traverse(m=>{if(m.isMesh&&!keep.has(m.geometry))m.geometry.dispose()})}
+  const e=ghEnv(),l=ghLay(e),G=ghGeo(),g=new THREE.Group();room.add(g);GH={g,l,env:e.id};
+  const W=l.wr-l.wl,Lg=l.zIn-l.zBack,zc=(l.zIn+l.zBack)/2,xc=(l.wl+l.wr)/2,dec=new THREE.Group();g.add(dec);
+  const steel=ghM('steel',{color:'#a3aba6',roughness:.4,metalness:.6}),conc=ghM('conc',{color:'#bdb7aa',roughness:.95}),concD=ghM('concD',{color:'#a49d90',roughness:1});
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,Lg),ghM('mat',{color:'#ffffff',map:G.mat,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.set(xc,.012,zc);fl.receiveShadow=true;dec.add(fl);
+  const wm=ghTexM('wall',Lg/6,1,t=>new THREE.MeshStandardMaterial({color:'#f6f5ee',map:t,transparent:true,opacity:.62,roughness:.9,side:THREE.DoubleSide,depthWrite:false}));
+  for(const x of [l.wl,l.wr]){const w=new THREE.Mesh(new THREE.PlaneGeometry(Lg,l.H),wm);w.rotation.y=Math.PI/2;w.position.set(x,l.H/2,zc);dec.add(w);
+    ghMesh(new THREE.BoxGeometry(.22,.55,Lg),ghM('curb',{color:'#b49c84',roughness:1}),x,.275,zc,dec)}
+  const bw_=new THREE.Mesh(new THREE.PlaneGeometry(W,l.H),ghTexM('wall',W/6,1,t=>new THREE.MeshStandardMaterial({color:'#f6f5ee',map:t,transparent:true,opacity:.6,roughness:.9,side:THREE.DoubleSide,depthWrite:false})));bw_.position.set(xc,l.H/2,l.zBack);dec.add(bw_);
+  for(let z=l.zBack;z<=l.zIn+.01;z+=Math.max(3,Lg/Math.max(1,Math.round(Lg/4.5)))){for(const x of [l.wl,l.wr])ghMesh(new THREE.BoxGeometry(.14,l.H,.14),steel,x,l.H/2,z,dec,true);
+    ghMesh(new THREE.BoxGeometry(W,.1,.1),steel,xc,l.H,z,dec)}
+  for(const x of [l.wl,l.wr])ghMesh(new THREE.BoxGeometry(.12,.12,Lg),steel,x,l.H,zc,dec);
+  ghMesh(new THREE.CylinderGeometry(.09,.09,Lg,10).rotateX(Math.PI/2),steel,GWALK*.2,l.H-.55,zc,dec);
+  for(const x of [-GWALK/2,GWALK/2])ghMesh(new THREE.BoxGeometry(.14,l.H*.62,.14),steel,x,l.H*.31,l.zIn,dec,true);
+  GH.beam=ghMesh(new THREE.BoxGeometry(GWALK,.14,.14),steel,0,l.H*.62,l.zIn,dec);
+  const net=new THREE.Mesh(new THREE.PlaneGeometry(W-.2,Lg-.2),ghTexM('net',W/2.2,Lg/2.2,t=>new THREE.MeshBasicMaterial({map:t,color:'#3a403c',transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false})));net.rotation.x=-Math.PI/2;net.position.set(xc,l.H-.3,zc);dec.add(net);GH.net=net;
+  const fan=new THREE.Group();fan.position.set(GWALK*.35,l.H*.42,l.zBack+.12);dec.add(fan);
+  ghMesh(new THREE.BoxGeometry(3.3,3.3,.45),ghM('fanbox',{color:'#8e948f',roughness:.6,metalness:.3}),0,0,0,fan,true);
+  const fp=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshStandardMaterial({map:G.fan,roughness:.7}));fp.position.z=.235;fan.add(fp);
+  ghMesh(new THREE.BoxGeometry(.6,.8,.3),ghM('motor',{color:'#d8dbd4',roughness:.5}),1.1,1.9,.3,fan);
+  const sign=plane(Math.min(GWALK*.95,4.2),.95,tagTex(e.nome,{w:520,h:118,col:'#3f9d6a',dark:true,sub:'casa de vegetação'}));sign.position.set(0,l.H*.62+.62,l.zIn+.09);dec.add(sign);GH.front=[sign];
+  deco(dec);
+  const sel_=selP&&plants.find(p=>p.id===selP);
+  for(let bk=0;bk<2;bk++){
+    const b=e.banc[bk],sd=bk?1:-1,bw=l.bw[bk],len=l.len[bk],xb=l.xb[bk],bg=new THREE.Group();g.add(bg);
+    const slab=ghMesh(new THREE.BoxGeometry(bw,.22,len),conc,xb,GBT-.11,l.zF-len/2,bg,true);slab.userData.pick={gh:1,k:'banc',bk};
+    const np=Math.max(2,Math.round(len/2.6));for(let i=0;i<np;i++){const pz=l.zF-.5-i*(len-1)/(np-1);const pr=ghMesh(new THREE.BoxGeometry(Math.min(.55,bw*.4),GBT-.22,.5),concD,xb,(GBT-.22)/2,pz,bg,true);pr.userData.pick={gh:1,k:'banc',bk}}
+    const dl=ghMesh(new THREE.CylinderGeometry(.03,.03,len,6).rotateX(Math.PI/2),ghM('drip',{color:'#151816',roughness:.6}),xb+sd*(bw/2-.12),GBT+.04,l.zF-len/2,bg);deco(dl);
+    const on=ghOn(bk,e),cap=b.fil*b.vas;
+    const tg=plane(Math.min(bw*.98,3.2),.78,tagTex(b.nome,{w:440,h:108,col:bk?'#e8c547':'#3f9d6a',sub:`${on.length}/${cap} vasos`}));tg.position.set(xb,GBT-.62,l.zF+.02);tg.userData.pick={gh:1,k:'banc',bk};bg.add(tg);
+    for(let row=0;row<b.fil;row++)for(let col=0;col<b.vas;col++){
+      const [x,z]=ghPotXZ(bk,row,col,l),pg=new THREE.Group();pg.position.set(x,GBT,z);pg.userData.pick={gh:1,k:'pot',bk,row,col};bg.add(pg);
+      const p=on.find(q=>q.row===row&&q.col===col),isSel=p&&sel_&&sel_.id===p.id;
+      ghMesh(G.pot,isSel?ghM('potSel',{color:'#f39a1e',emissive:'#5a2a00',roughness:.6,side:THREE.DoubleSide}):ghM('pot',{color:'#1b1e1c',roughness:.75,side:THREE.DoubleSide}),0,0,0,pg,true);ghMesh(G.potB,ghM('potin',{color:'#0f1110',roughness:1}),0,0,0,pg);
+      if(p){ghPlant(p,pg);if(sel_&&sel_.id===p.id){const rg=ghMesh(G.ring,ghBasic('#f39a1e'),0,.006,0,pg);rg.raycast=()=>{};
+          const mk=ghMesh(G.mark,ghM('mark',{color:'#f39a1e',emissive:'#7a3d00',roughness:.4}),0,.76+5.7,0,pg,true);mk.raycast=()=>{}}}
+      else if(plMoving&&st.lv===10&&st.bk===bk){const rg=ghMesh(G.ring,ghBasic('#3f9d6a'),0,.006,0,pg);rg.raycast=()=>{}}
+    }
+  }
+  for(const o of GH.front.concat(GH.beam,GH.net))o.visible=st.lv!==10;
+  RB={cx:xc,cz:zc,S:Math.max(W,Lg),H:l.H,maxZ:l.zIn};
+}
+function ghApply(){if(!ok3d)return;if(!GH||!GH.g.parent||GH.env!==ghEnv().id)ghBuild();for(const o of GH.front.concat(GH.beam,GH.net))o.visible=st.lv!==10}
+function ghCam(){const l=GH?GH.l:ghLay(),V=(x,y,z)=>new THREE.Vector3(x,y,z),Lg=l.zIn-l.zBack;
+  if(st.lv===10){const bk=st.bk||0,sd=bk?1:-1,len=l.len[bk],pl=selP&&plants.find(p=>p.id===selP);
+    if(pl&&pl.bk===bk&&pl.env===ghEnv().id){const [x,z]=ghPotXZ(bk,pl.row,pl.col,l);return [V(x-sd*6.5,GBT+9.5,z+7.5),V(x,GBT+1.6,z)]}
+    return [V(-sd*1.4,GBT+6.5+len*.16,l.zF+5+len*.2),V(l.xb[bk],GBT+.8,l.zF-len*.42)]}
+  return [V(1.2,l.H+3+Lg*.16,l.zIn+6+Lg*.32),V(0,2.4,l.zIn-Lg*.42)]}
+function ghTip(p){const e=ghEnv();if(!e.banc)return '';const b=e.banc[p.bk];
+  if(p.k==='banc'||st.lv!==10){const n_=ghOn(p.bk).length;return `${b.nome} · ${n_}/${b.fil*b.vas} vasos com planta`}
+  const x=ghAt(p.bk,p.row,p.col);const pos=posL(p.row,p.col);
+  return x?`${x.nome} · ${pos}${x.variedade?' · '+x.variedade:x.especie?' · '+x.especie:''}`:`${pos} · vaso vazio · ${plMoving?'mover para cá':'clique para cadastrar'}`}
+function ghSel(id){selP=selP===id?null:id;if(ok3d){ghBuild();camGoal()}render()}
+function ghPick(p){
+  if(!p||!p.gh){if(st.lv===10&&selP){selP=null;if(ok3d){ghBuild();camGoal()}render()}return}
+  if(st.lv!==10||p.bk!==st.bk){go({lv:10,bk:p.bk});if(p.k==='pot'){const x=ghAt(p.bk,p.row,p.col);if(x)ghSel(x.id)}return}
+  if(p.k!=='pot')return;const x=ghAt(p.bk,p.row,p.col);
+  if(x){if(plMoving)return toast('Esse vaso já tem planta. Escolha um vaso vazio.');ghSel(x.id)}
+  else if(plMoving)ghMoveTo(p.bk,p.row,p.col);else openPlant(null,{bk:p.bk,row:p.row,col:p.col});
+}
+async function ghMoveTo(bk,row,col){const x=plants.find(p=>p.id===plMoving);plMoving=null;if(!x){render();return}
+  if(ro()){render();return}selP=x.id;await putP(Object.assign({},x,{env:ghEnv().id,bk,row,col}));if(ok3d)camGoal();toast(`${x.nome} movida para ${ghEnv().banc[bk].nome}, ${posL(row,col)}.`)}
+function ghShow(id){const p=plants.find(x=>x.id===id);if(!p)return;const ei=lab.envs.findIndex(e=>e.id===p.env);if(ei<0||!ghIn(p)){toast('Essa planta está fora das bancadas atuais.');return}
+  if(ei!==envI){if(arrange)endArrange(false);envI=ei;cfg=anyEq(ei);if(ok3d)buildRoom()}go({lv:10,bk:p.bk});selP=id;if(ok3d){ghBuild();camGoal()}render()}
+function ghRename(v){if(st.lv!==10)return;const b=ghEnv().banc[st.bk];b.nome=(v||(st.bk?'Bancada direita':'Bancada esquerda')).slice(0,40);putC();rebuild3d();toast('Nome salvo.')}
+function ghSize(k,dv){if(ro())return;const b=ghEnv().banc[st.bk],nv=Math.min(k==='fil'?6:80,Math.max(1,b[k]+dv));if(nv===b[k])return;
+  const out=ghOn(st.bk).filter(p=>(k==='fil'?p.row:p.col)>=nv).length;if(out){toast(`Não dá: ${out} planta(s) ficariam fora da bancada. Mova antes.`);return}
+  b[k]=nv;putC();rebuild3d();if(ok3d)camGoal()}
+const PCSV='id,nome,especie,variedade_ou_genotipo,bancada,posicao,data_plantio,responsavel,orientador,status,tratamento,obs';
+function ghCSV(){return [PCSV].concat(plants.filter(p=>p.env===ghEnv().id).sort((a,b)=>a.bk-b.bk||a.col-b.col||a.row-b.row).map(p=>[p.codigo,p.nome,p.especie,p.variedade,ghEnv().banc[p.bk].nome,ghPos(p),p.data,p.resp,p.orientador,p.status,p.trat,p.obs].map(csvQ).join(','))).join('\n')}
+function ghRender(){
+  const e=ghEnv(),lv=st.lv===10?10:-1,bk=st.bk||0;
+  const cr=[[e.nome,-1]];if(lv===10)cr.push([e.banc[bk].nome,10]);
+  $('#crumbs').innerHTML=cr.map((c,i)=>(i?'<i>›</i>':'')+`<button data-lv="${c[1]}" ${i===cr.length-1?'aria-current="page"':''}>${esc(c[0])}</button>`).join('');
+  $('#hint').innerHTML=(lv===-1?'Clique numa bancada para chegar perto.':plMoving?'Clique num vaso vazio (marcado em verde) para mover a planta.':'Clique numa planta para ver os dados, ou num vaso vazio para cadastrar.')+'<small>Arraste para girar · role ou pinça para aproximar · Esc ou ← Voltar sobe um nível</small>';
+  const hb=typeof HB==='function'?HB:()=>'';let h='';
+  const tot=plants.filter(p=>p.env===e.id&&ghIn(p)).length,cap=e.banc.reduce((a,b)=>a+b.fil*b.vas,0);
+  const miss=plMissing?`<p class="note" style="margin:0 0 12px">Para guardar plantas no banco, rode uma vez no Supabase (SQL Editor) o arquivo <b>supabase/atualizacao-2-estufas.sql</b>. Até lá, as plantas não são salvas.</p>`:'';
+  if(lv===-1){
+    h+=`<div class="ttl"><h2>${esc(e.nome)}</h2>${hb({all:true,title:'Atividade recente'})}</div><p class="sub">Casa de vegetação · 2 bancadas de concreto</p>`+miss;
+    h+=`<div class="stats"><div><b>${tot}</b><span>plantas</span></div><div><b>${cap-tot}</b><span>vasos livres</span></div><div><b>${new Set(plants.filter(p=>p.env===e.id).map(p=>norm(p.variedade||p.especie)).filter(Boolean)).size}</b><span>variedades</span></div></div>`;
+    h+='<p class="lbl">Bancadas</p><div class="list">'+e.banc.map((b,i)=>`<button class="row" style="--rc:${i?'#e8c547':'#3f9d6a'}" data-go='{"lv":10,"bk":${i}}'><span>${esc(b.nome)}</span><small>${ghOn(i).length}/${b.fil*b.vas} vasos · ${b.fil} linha(s) × ${b.vas}</small></button>`).join('')+'</div>';
+    h+=`<div class="btns" style="margin-bottom:16px"><button class="btn sm pri" data-gact="impP">Importar planilha</button><button class="btn sm" data-gact="csvP">Copiar tabela</button><button class="btn sm" data-act="editEnv">Renomear ambiente</button></div>`;
+    h+=`<p class="lbl">Ambientes</p><div class="list">`+lab.envs.map((x,i)=>`<button class="row" data-env="${i}" ${i===envI?'style="border-color:var(--acc)"':''}><span>${esc(x.nome)}</span><small>${envSmall(x)}</small></button>`).join('')+`</div><div class="btns"><button class="btn sm" data-act="newEnv">Novo ambiente</button></div>`;
+  }else{
+    const b=e.banc[bk],on=ghOn(bk),x=selP&&plants.find(p=>p.id===selP);
+    h+=`<h2>${esc(b.nome)}</h2><p class="sub">${esc(e.nome)} · ${b.fil} linha(s) × ${b.vas} vasos · <span class="mono">${on.length}/${b.fil*b.vas}</span></p>`+miss;
+    if(x)h+=`<div class="card" style="border-left-color:${pColor(x)}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${esc(x.nome)}</h3><span style="display:flex;gap:8px;align-items:center"><span class="pos mono">${ghPos(x)}</span>${hb({t:'plants',id:x.id,title:'Histórico da planta',sub:x.nome})}</span></div>
+      <dl class="kv">${x.codigo?`<dt>Código</dt><dd class="mono">${esc(x.codigo)}</dd>`:''}<dt>Espécie</dt><dd><i>${esc(x.especie||'—')}</i></dd><dt>Variedade / genótipo</dt><dd>${esc(x.variedade||'—')}</dd><dt>Tratamento</dt><dd>${x.trat?`<span class="dot" style="background:${tratCol(x.trat)}"></span>${esc(x.trat)}`:'—'}</dd><dt>Plantio</dt><dd>${fmtD(x.data)}</dd><dt>Status</dt><dd><span class="dot" style="background:${pcol(x.status)}"></span>${esc(x.status||'—')}</dd><dt>Responsável</dt><dd>${esc(x.resp||'—')}</dd><dt>Orientador(a)</dt><dd>${esc(x.orientador||'—')}</dd>${x.obs?`<dt>Obs.</dt><dd>${esc(x.obs)}</dd>`:''}</dl>
+      <div class="btns"><button class="btn sm" data-gact="editP">Editar</button><button class="btn sm" data-gact="moveP">Mover</button><button class="btn sm warn" data-gact="delP">Remover</button></div></div>`;
+    h+=`<p class="lbl">Vasos · L1 é a linha do corredor, vaso 01 fica ${b.inv?'no fundo (lado do exaustor)':'na entrada'}</p><div class="ghg" style="grid-template-columns:30px repeat(${b.fil},minmax(0,1fr))"><span></span>`+Array.from({length:b.fil},(_,r)=>`<span class="h">L${r+1}</span>`).join('');
+    for(let col=0;col<b.vas;col++){h+=`<span class="h">${col+1}</span>`;for(let row=0;row<b.fil;row++){const y=on.find(p=>p.row===row&&p.col===col),pos=posL(row,col);
+      h+=y?`<button class="pc f ${y.id===selP?'sel':''}" style="--c:${pColor(y)}" data-pid="${esc(y.id)}" title="${esc(y.nome)} · ${pos}">${esc(y.nome)}</button>`:`<button class="pc ${plMoving?'tgt':''}" data-pot="${row},${col}" title="${pos} vazio" aria-label="${pos} vazio"></button>`}}
+    h+='</div>';
+    const lg=new Map();for(const p of on){const k=pDead(p)?p.status:(p.trat||p.status);if(k)lg.set(k,pColor(p))}if(lg.size)h+='<div class="legend">'+[...lg].map(([t,c])=>`<span><span class="dot" style="background:${c}"></span>${esc(t)}</span>`).join('')+'</div>';
+    h+=`<div class="btns" style="margin-bottom:6px"><button class="btn sm pri" data-gact="addP">Adicionar planta</button><button class="btn sm" data-gact="impP">Importar planilha</button><button class="btn sm" data-gact="csvP">Copiar tabela</button></div>`;
+    h+=nameBox(b.nome,'Nome da bancada');
+    h+=`<p class="lbl">Tamanho da bancada</p><div class="steps"><span>Linhas</span><button class="btn sm" data-gact="fil-">−</button><b class="mono">${b.fil}</b><button class="btn sm" data-gact="fil+">+</button><span>Vasos por fileira</span><button class="btn sm" data-gact="vas-">−</button><b class="mono">${b.vas}</b><button class="btn sm" data-gact="vas+">+</button></div><div class="btns" style="margin-top:8px"><button class="btn sm" data-gact="inv">Vaso 01 ${b.inv?'no fundo':'na entrada'} · trocar lado</button></div>`;
+  }
+  $('#panel').innerHTML=h;
+  $('#moveBar').hidden=!plMoving;if(plMoving){const m=plants.find(p=>p.id===plMoving);$('#moveTxt').textContent=`Movendo ${m?m.nome:''}: clique num vaso vazio de qualquer bancada.`}
+}
+function ghClick(e){
+  const pc=e.target.closest('[data-pid]');if(pc){ghSel(pc.dataset.pid);return true}
+  const po=e.target.closest('[data-pot]');if(po){const [row,col]=po.dataset.pot.split(',').map(Number);plMoving?ghMoveTo(st.bk,row,col):openPlant(null,{bk:st.bk,row,col});return true}
+  const a=e.target.closest('[data-gact]');if(!a)return false;const k=a.dataset.gact,x=selP&&plants.find(p=>p.id===selP);
+  if(k==='impP')ghImportOpen('');
+  else if(k==='csvP')copy(ghCSV(),'Tabela de plantas copiada. Cole no Excel ou Google Sheets.');
+  else if(k==='addP'){const b=ghEnv().banc[st.bk];let pos=null;for(let col=0;col<b.vas&&!pos;col++)for(let row=0;row<b.fil&&!pos;row++)if(!ghAt(st.bk,row,col))pos={bk:st.bk,row,col};if(pos)openPlant(null,pos);else toast('Esta bancada está cheia.')}
+  else if(k==='editP'&&x)openPlant(x);
+  else if(k==='moveP'&&x){if(ro())return true;plMoving=x.id;if(ok3d)ghBuild();render()}
+  else if(k==='delP'&&x){if(ro())return true;if(Date.now()-delArm<4000){delP(x.id);toast('Planta removida.')}else{delArm=Date.now();a.textContent='Confirmar remoção'}}
+  else if(k==='inv'){if(ro())return true;const b=ghEnv().banc[st.bk];b.inv=!b.inv;putC();rebuild3d();if(ok3d)camGoal();toast(b.inv?'Agora o vaso 01 fica no fundo, perto do exaustor.':'Agora o vaso 01 fica na entrada.')}
+  else if(/^(fil|vas)[-+]$/.test(k))ghSize(k.slice(0,3),k[3]==='+'?1:-1);
+  return true;
+}
+
+/* ---------- formulário da planta ---------- */
+const fPl=$('#fPl');let editingP=null;
+$('#plOri').innerHTML=ORI.map(o=>`<option value="${esc(o)}">`).join('');$('#plSt').innerHTML=PST.filter(s=>s[0]!=='Ativa').map(s=>`<option value="${esc(s[0])}">`).join('');
+function plPosOpts(bk,row,col){const e=ghEnv(),b=e.banc[bk];opts(fPl.bk,2,i=>e.banc[i].nome,bk);opts(fPl.row,b.fil,i=>'L'+(i+1),row);
+  fPl.col.innerHTML=Array.from({length:b.vas},(_,i)=>{const o=ghAt(+fPl.bk.value,+fPl.row.value,i),busy=o&&o.id!==editingP;return `<option value="${i}" ${busy?'disabled':''}>${String(i+1).padStart(2,'0')}${busy?' (ocupado)':''}</option>`}).join('');fPl.col.value=Math.min(col,b.vas-1)}
+fPl.bk.addEventListener('change',()=>plPosOpts(+fPl.bk.value,0,0));fPl.row.addEventListener('change',()=>plPosOpts(+fPl.bk.value,+fPl.row.value,+fPl.col.value));
+function openPlant(x,pos){if(ro())return;editingP=x?x.id:null;const v=x||{};
+  for(const k of ['nome','codigo','especie','variedade','resp','orientador','status','trat','obs'])fPl[k].value=v[k]||'';
+  fPl.data.value=v.data||'';if(!x){fPl.status.value='Viva';fPl.resp.value=window.atlasUser?(atlasUser.nome||atlasUser.username||''):'';const last=plants.filter(p=>p.env===ghEnv().id).slice(-1)[0];if(last){fPl.especie.value=last.especie;fPl.variedade.value=last.variedade;fPl.orientador.value=last.orientador}}
+  const p=x||pos;plPosOpts(p.bk,p.row,p.col);$('#plTitle').textContent=x?'Editar planta':'Nova planta';$('#plErr').textContent='';$('#dlgPl').showModal()}
+fPl.addEventListener('submit',async e=>{
+  if(e.submitter&&e.submitter.value==='cancel')return;e.preventDefault();
+  const nome=fPl.nome.value.trim();if(!nome){$('#plErr').textContent='Dê um nome à planta.';return}
+  const bk=+fPl.bk.value,row=+fPl.row.value,col=+fPl.col.value,o=ghAt(bk,row,col);if(o&&o.id!==editingP){$('#plErr').textContent='Esse vaso já tem planta.';return}
+  const cod=fPl.codigo.value.trim();if(cod&&plants.some(p=>p.env===ghEnv().id&&p.id!==editingP&&norm(p.codigo)===norm(cod))){$('#plErr').textContent='Já existe uma planta com esse código nesta estufa.';return}
+  const x=Object.assign({},editingP?plants.find(p=>p.id===editingP):{},{id:editingP||newId(),env:ghEnv().id,bk,row,col,nome,codigo:cod,especie:fPl.especie.value,variedade:fPl.variedade.value,data:fPl.data.value,resp:fPl.resp.value,orientador:fPl.orientador.value,status:fPl.status.value,trat:fPl.trat.value,obs:fPl.obs.value});
+  $('#dlgPl').close();selP=x.id;if(st.lv!==10||st.bk!==bk)go({lv:10,bk},true);await putP(x);if(ok3d)camGoal();toast(editingP?'Planta atualizada.':`Planta cadastrada em ${posL(row,col)}.`)});
+
+/* ---------- importar planilha de plantas ---------- */
+let piPlan=null;
+function ghEnvsGH(){return lab.envs.map((e,i)=>[e,i]).filter(([e])=>e.tipo==='estufa')}
+function ghImportOpen(t){if(ro())return;const gs=ghEnvsGH();if(!gs.length){toast('Crie primeiro um ambiente do tipo casa de vegetação.');return}
+  $('#piEnv').innerHTML=gs.map(([e,i])=>`<option value="${i}">${esc(e.nome)}</option>`).join('');$('#piEnv').value=isGH()?envI:gs[0][1];$('#piEnvL').hidden=gs.length<2;
+  $('#piTxt').value=t||'';$('#piFile').value='';piReset();$('#dlgPi').showModal()}
+function piReset(){piPlan=null;$('#piSum').innerHTML='';$('#piErr').textContent='';$('#piGo').textContent='Conferir';$('#piGo').disabled=false}
+$('#piTxt').addEventListener('input',piReset);$('#piEnv').addEventListener('change',piReset);
+$('#piFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;let t=await f.text();if(t.includes('�')){const b=await f.arrayBuffer();t=new TextDecoder('windows-1252').decode(b)}$('#piTxt').value=t;piReset()});
+function ghParse(t,e){
+  const rows=parseCSV(t.replace(/^﻿/,'').trim()).filter(r=>r.some(c=>String(c).trim()));if(rows.length<2)throw new Error('A tabela precisa de um cabeçalho e pelo menos uma linha.');
+  const hd=rows.shift().map(h=>norm(h).trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''));
+  const ix=(...ks)=>{for(const k of ks){const i=hd.indexOf(k);if(i>=0)return i}return -1};
+  const I={id:ix('id','codigo','cod'),nome:ix('nome','planta'),esp:ix('especie'),vr:ix('variedade_ou_genotipo','variedade','genotipo'),bk:ix('bancada'),pos:ix('posicao','vaso','pos'),dt:ix('data_plantio','plantio','data'),resp:ix('responsavel','resp'),ori:ix('orientador','orientadora','orientador_a'),stt:ix('status','situacao'),trat:ix('tratamento_hlb','tratamento','trat'),obs:ix('obs','observacoes','observacao')};
+  if(I.nome<0&&I.id<0)throw new Error('Não achei as colunas "id" ou "nome" no cabeçalho.');
+  const B=e.banc.map(b=>({fil:b.fil,vas:b.vas})),bkOf=v=>{const t=norm(v).trim();if(!t)return 0;for(let i=0;i<2;i++)if(norm(e.banc[i].nome)===t)return i;return /dir|(^|\D)2(\D|$)|^d$|^bd$/.test(t)?1:0};
+  const dOf=v=>{v=String(v||'').trim();let m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:''};
+  const posOf=(v,fil)=>{const t=String(v||'').trim().toUpperCase().replace(/\s+/g,'');if(!t)return null;let m;
+    if(m=t.match(/(?:^|-)L(\d+)[-.\/:]?(\d+)$/))return {row:+m[1]-1,col:+m[2]-1};
+    if(m=t.match(/^([A-Z])-?(\d+)$/))return {row:m[1].charCodeAt(0)-65,col:+m[2]-1};
+    if(m=t.match(/^(\d+)-?([A-Z])$/))return {row:m[2].charCodeAt(0)-65,col:+m[1]-1};
+    if(m=t.match(/^(\d+)[-.\/:](\d+)$/))return {row:+m[1]-1,col:+m[2]-1};
+    if(/^\d+$/.test(t)){const n_=+t-1;return {row:n_%fil,col:Math.floor(n_/fil)}}return 'bad'};
+  const occ=new Map();for(const p of plants)if(p.env===e.id)occ.set(`${p.bk}-${p.row}-${p.col}`,p.id);
+  const out=[],bad=[],later=[],seen=new Set();let nNew=0,nUpd=0;
+  rows.forEach((r,li)=>{const g=k=>I[k]>=0?String(r[I[k]]??'').trim():'';const cod=g('id'),nome=g('nome')||cod;if(!nome){bad.push(`linha ${li+2}: sem nome`);return}
+    const ex=cod?plants.find(p=>p.env===e.id&&norm(p.codigo)===norm(cod)):null,bk=bkOf(g('bk'));
+    const x={id:ex?ex.id:(cod&&/^[\w.-]{1,60}$/.test(cod)&&!plants.some(p=>p.id===cod)?cod:newId()),env:e.id,bk,codigo:cod,nome,especie:g('esp'),variedade:g('vr'),data:dOf(g('dt')),resp:g('resp'),orientador:g('ori'),status:g('stt')||(ex?ex.status:'Viva'),trat:g('trat')||(/controle|sem hlb/i.test(g('obs'))?'Controle':/hlb/i.test(g('obs'))?'HLB':(ex?ex.trat:'')),obs:g('obs')};
+    if(cod&&seen.has(norm(cod))){bad.push(`linha ${li+2}: id ${cod} repetido`);return}if(cod)seen.add(norm(cod));
+    const ps=posOf(g('pos'),B[bk].fil);if(ps==='bad'){bad.push(`linha ${li+2}: posição "${g('pos')}" não entendida`);return}
+    if(ex)nUpd++;else nNew++;
+    if(ps){if(ps.row>5||ps.col>79){bad.push(`linha ${li+2}: posição ${g('pos')} grande demais`);ex?nUpd--:nNew--;return}x.row=ps.row;x.col=ps.col;out.push(x)}
+    else if(ex&&ex.bk===bk){x.row=ex.row;x.col=ex.col;out.push(x)}else later.push(x)});
+  const mine=new Set(out.concat(later).map(x=>x.id));for(const [k,id] of [...occ])if(mine.has(id))occ.delete(k);
+  const fixed=out.splice(0);for(const x of fixed){const k=`${x.bk}-${x.row}-${x.col}`;if(occ.has(k)){bad.push(`${x.nome}: o vaso ${posL(x.row,x.col)} já tem outra planta`);plants.some(p=>p.id===x.id)?nUpd--:nNew--;continue}occ.set(k,x.id);B[x.bk].fil=Math.max(B[x.bk].fil,x.row+1);B[x.bk].vas=Math.max(B[x.bk].vas,x.col+1);out.push(x)}
+  for(const x of later){let c=0;for(;c<80;c++){let r_=-1;for(let r=0;r<B[x.bk].fil;r++)if(!occ.has(`${x.bk}-${r}-${c}`)){r_=r;break}if(r_>=0){x.row=r_;x.col=c;break}}if(c>79){bad.push(`${x.nome}: não coube na bancada`);nNew--;continue}occ.set(`${x.bk}-${x.row}-${x.col}`,x.id);B[x.bk].vas=Math.max(B[x.bk].vas,x.col+1);out.push(x)}
+  return {list:out,B,bad,nNew,nUpd,env:e};
+}
+$('#piGo').onclick=async()=>{
+  if(ro())return;const e=lab.envs[+$('#piEnv').value];
+  if(!piPlan){try{piPlan=ghParse($('#piTxt').value,e)}catch(err){$('#piErr').textContent=err.message||'Não consegui ler essa tabela.';return}
+    const P=piPlan,per=[0,1].map(i=>P.list.filter(x=>x.bk===i).length),grow=[0,1].filter(i=>P.B[i].fil!==e.banc[i].fil||P.B[i].vas!==e.banc[i].vas);
+    if(!P.list.length){$('#piErr').textContent='Nenhuma planta para importar.'+(P.bad.length?' '+P.bad.slice(0,3).join('; '):'');piPlan=null;return}
+    $('#piSum').innerHTML=`<p><b>${P.list.length} planta(s)</b>: ${P.nNew} nova(s), ${P.nUpd} atualizada(s) (mesmo id).</p><p>${e.banc.map((b,i)=>`${esc(b.nome)}: ${per[i]}`).join(' · ')}</p>`+
+      (grow.length?`<p>Para caber tudo, ${grow.map(i=>`${esc(e.banc[i].nome)} passa a ter ${P.B[i].fil} linha(s) × ${P.B[i].vas} vasos`).join(' e ')}.</p>`:'')+
+      (P.bad.length?`<p class="err">${P.bad.length} linha(s) de fora: ${esc(P.bad.slice(0,4).join('; '))}${P.bad.length>4?'…':''}</p>`:'');
+    $('#piGo').textContent=`Importar ${P.list.length} planta(s)`;return}
+  const P=piPlan;piPlan=null;$('#piGo').disabled=true;let okN=0;
+  e.banc.forEach((b,i)=>{b.fil=P.B[i].fil;b.vas=P.B[i].vas});await putC();
+  for(const x of P.list){if(await putP(x,true)===false)break;okN++;if(okN%10===0)$('#piGo').textContent=`Importando ${okN}/${P.list.length}…`}
+  $('#dlgPi').close();const ei=lab.envs.indexOf(e);envI=ei;cfg=anyEq(ei);rebuild({lv:10,bk:P.list[0].bk});toast(`${okN} planta(s) importada(s).`);
+};
 
 window.atlasToast=toast;
 window.atlasBoot=()=>{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go1);setTimeout(go1,1500)};

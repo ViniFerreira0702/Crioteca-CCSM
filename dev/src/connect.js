@@ -20,8 +20,9 @@ async function connect(){
   live('config',rows=>{const r=rows.get('1');
     if(!r||!r.data||!r.data.envs){if(!gotCfg){gotCfg=true;mode='db';putC()}return}
     gotCfg=true;const nl=cleanLab(r.data);
-    if(JSON.stringify(nl)!==JSON.stringify(lab)){if(arrange||drag)return;const id=cfg.id,keep=st.lv;lab=nl;cfg=eqOf(id)||lab.envs[0].equip[0];envI=Math.max(0,envOf(cfg.id));rebuild({lv:keep>=0&&eqOf(id)?Math.min(keep,1):-1})}
+    if(JSON.stringify(nl)!==JSON.stringify(lab)){if(arrange||drag)return;const id=cfg.id,keep=st.lv,gh=isGH()?lab.envs[envI].id:null;lab=nl;cfg=eqOf(id)||anyEq(0);const gi=gh?lab.envs.findIndex(e=>e.id===gh):-1;if(gi>=0){envI=gi;rebuild({lv:keep,bk:st.bk||0});return}envI=Math.max(0,envOf(cfg.id));rebuild({lv:keep>=0&&eqOf(id)?Math.min(keep,1):-1})}
   },failW);
   live('items',rows=>{items=docs(rows).map(x=>cleanI(Object.assign({},x.data,{id:x.id})));if(selItem&&!items.some(i=>i.id===selItem))selItem=null;changed()},failW);
+  live('plants',rows=>{plMissing=false;plants=docs(rows).map(x=>cleanP(Object.assign({},x.data,{id:x.id})));changed()},e=>{if(e&&(e.code==='42P01'||e.code==='PGRST205'||/does not exist|could not find the table/i.test(e.message||''))){plMissing=true;plants=[];render()}else failW(e)});
   live('samples',rows=>{mode='db';samples=docs(rows).map(x=>cleanS(Object.assign({},x.data,{id:x.id})));if(sel&&!samples.some(x=>x.id===sel))sel=null;changed()},failW);
 }

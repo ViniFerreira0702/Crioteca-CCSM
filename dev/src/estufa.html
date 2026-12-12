@@ -1,0 +1,24 @@
+<dialog id="dlgPl"><form method="dialog" id="fPl">
+  <h2 id="plTitle">Planta</h2>
+  <div class="two"><label>Nome<input name="nome" required maxlength="80"></label><label>Código (id)<input name="codigo" maxlength="60"></label></div>
+  <div class="two"><label>Espécie<input name="especie" maxlength="80" list="plEsp"></label><label>Variedade ou genótipo<input name="variedade" maxlength="80"></label></div>
+  <div class="two"><label>Data de plantio<input name="data" type="date"></label><label>Status<input name="status" maxlength="40" list="plSt"></label></div>
+  <label>Tratamento<input name="trat" maxlength="40" list="plTr" placeholder="HLB, Controle…"></label><datalist id="plTr"><option value="HLB"><option value="Controle"></datalist>
+  <div class="two"><label>Responsável<input name="resp" maxlength="60"></label><label>Orientador(a)<input name="orientador" maxlength="60" list="plOri"></label></div>
+  <label>Observações<textarea name="obs" maxlength="600"></textarea></label>
+  <div class="six" style="grid-template-columns:2fr 1fr 1fr"><label>Bancada<select name="bk"></select></label><label>Linha<select name="row"></select></label><label>Vaso<select name="col"></select></label></div>
+  <datalist id="plOri"></datalist><datalist id="plSt"></datalist>
+  <datalist id="plEsp"><option value="Citrus sinensis"><option value="Citrus reticulata"><option value="Citrus limonia"><option value="Citrus latifolia"><option value="Citrus aurantium"><option value="Citrus paradisi"><option value="Poncirus trifoliata"></datalist>
+  <p class="err" id="plErr"></p>
+  <div class="foot"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Salvar</button></div>
+</form></dialog>
+<dialog id="dlgPi"><form method="dialog">
+  <h2>Importar plantas</h2>
+  <p class="note">Planilha CSV com as colunas <span class="mono">id, nome, especie, variedade_ou_genotipo, bancada, posicao, data_plantio, responsavel, orientador, status, obs</span>. Bancada: “esquerda” ou “direita” (vazio = esquerda). Bancada: BE/BD também vale. Posição: L1-05 (linha 1, vaso 05) ou vazio para ocupar o próximo vaso livre. Coluna opcional <span class="mono">tratamento</span> (HLB, Controle); se faltar, uso o que estiver escrito em obs. Se o id já existir, a planta é atualizada em vez de duplicada.</p>
+  <label id="piEnvL">Casa de vegetação<select id="piEnv"></select></label>
+  <label>Arquivo .csv<input type="file" id="piFile" accept=".csv,text/csv,text/plain"></label>
+  <label>…ou cole a tabela aqui<textarea id="piTxt" rows="6"></textarea></label>
+  <div id="piSum" class="note"></div>
+  <p class="err" id="piErr"></p>
+  <div class="foot"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button type="button" class="btn pri" id="piGo">Conferir</button></div>
+</form></dialog>

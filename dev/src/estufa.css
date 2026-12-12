@@ -1,0 +1,9 @@
+/* casa de vegetação: lista de vasos da bancada */
+.ghg{display:grid;gap:3px;margin:6px 0 12px}
+.ghg .h{font:600 12px/1 "IBM Plex Mono",monospace;color:var(--mute);display:grid;place-items:center;min-height:26px}
+.pc{min-height:28px;min-width:0;border-radius:7px;border:1px dashed var(--line);background:none;padding:0 7px;font:500 12px/1 "IBM Plex Sans",sans-serif;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;cursor:pointer}
+.pc:hover{border-color:var(--acc)}
+.pc.f{border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 16%,var(--pan));box-shadow:inset 4px 0 0 var(--c)}
+.pc.sel{outline:3px solid var(--sig);outline-offset:1px}
+.pc.tgt{border:1.5px solid var(--leaf);background:color-mix(in srgb,var(--leaf) 10%,transparent)}
+#piSum p{margin:4px 0}
